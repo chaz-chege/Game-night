@@ -8,7 +8,7 @@ function pickView() {
     return `<div class="side ${mine.length && mine.length < other.length ? "lone" : ""}"><b>${esc(m.pair[i])}</b><div class="plist">${mine.map((id) => `<div class="pl"><i style="background:${col(id)}">${initial(nm(id))}</i><b>${who(id)}</b></div>`).join("") || '<span class="hint">Nobody</span>'}</div></div>`;
   };
   app.innerHTML = `${bar()}<main><div class="hud"><div class="lvl">Round<b>${m.r + 1}</b><small>of ${m.n}</small></div><div class="hint">${m.voted} of ${S.players.length} picked</div></div>
-  <h2 class="q">Pick a side</h2><div class="sides">${side(0)}<div class="or">or</div>${side(1)}</div>
+  <h2 class="q">${m.head ? esc(m.head) + "?" : "Pick a side"}</h2><div class="sides">${side(0)}<div class="or">or</div>${side(1)}</div>
   <p class="hint">${rev ? (r.a.length === r.b.length ? "A perfect split." : "The smaller side stood alone.") : m.mine !== null ? "Locked in." : "No sitting on the fence."}</p></main>`;
 }
 function pickEnd() {

@@ -11,6 +11,7 @@ import { Memory } from "./games/mem.js";
 import { LiarsDice } from "./games/dice.js";
 import { Bomb } from "./games/bomb.js";
 import { StopClock } from "./games/clock.js";
+import { Night } from "./games/night.js";
 
 const MAX = 8;
 const MIN = { mind: 2, mlt: 3, mafia: 5, imp: 3, pick: 3, wwi: 3, spec: 3, santa: 3, mem: 2, dice: 3, bomb: 3, clock: 2 };
@@ -57,6 +58,7 @@ export class Room extends DurableObject {
       players: Object.entries(s.players).map(([id, p]) => ({ id, name: p.name, c: p.c, on: p.on, n: p.hand.length })),
       note: s.note || null,
       mode: s.mode || "family",
+      night: s.night || {}, gain: s.phase === "over" ? s.gain || {} : {},
       ...this.gview(pid),
       hand: s.players[pid].hand, // only your own hand is ever sent to you
     };
@@ -70,6 +72,8 @@ export class Room extends DurableObject {
         const next = Object.entries(s.players).find(([, p]) => p.on);
         if (next) s.host = next[0];
       }
+      if (s.phase !== "over") s.awarded = false;
+      else if (!s.awarded) { s.awarded = true; this.award(); }
       if (s.game === "mind") this.armSweep();
       await this.ctx.storage.put("s", s);
       // Re-assert the sweep alarm on every commit, because a reveal alarm may have replaced it.
@@ -226,8 +230,8 @@ export class Room extends DurableObject {
         voted: Object.keys(m.votes), mine: m.votes[pid] || null, res: rev ? m.res : null, who: rev ? m.who : null, pts: m.pts,
       };
     } else if (g === "pick" && s.pick) {
-      const m = s.pick;
-      o.pick = { r: m.r, n: m.n, pair: m.pairs[m.r], voted: Object.keys(m.votes).length, mine: m.votes[pid] ?? null, res: s.phase === "reveal" ? m.res : null, alone: m.alone };
+      const m = s.pick, cur = m.pairs[Math.min(m.r, m.pairs.length - 1)]; // m.r is past the last round on the results screen
+      o.pick = { r: m.r, n: m.n, pair: [cur.a, cur.b], head: cur.h || null, voted: Object.keys(m.votes).length, mine: m.votes[pid] ?? null, res: s.phase === "reveal" ? m.res : null, alone: m.alone };
     } else if (g === "wwi" && s.wwi) {
       const m = s.wwi, cur = m.order[m.k], v = s.phase === "vote" || s.phase === "reveal";
       o.wwi = {
@@ -272,6 +276,6 @@ export class Room extends DurableObject {
 }
 
 // Each game lives in src/games and adds its methods to the room.
-for (const G of [Mind, MostLikelyTo, Mafia, Imposter, PickASide, WhoWroteIt, Spectrum, Santa, Memory, LiarsDice, Bomb, StopClock]) {
+for (const G of [Mind, MostLikelyTo, Mafia, Imposter, PickASide, WhoWroteIt, Spectrum, Santa, Memory, LiarsDice, Bomb, StopClock, Night]) {
   for (const k of Object.getOwnPropertyNames(G.prototype)) if (k !== "constructor") Room.prototype[k] = G.prototype[k];
 }

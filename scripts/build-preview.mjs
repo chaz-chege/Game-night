@@ -1,10 +1,10 @@
 // Builds preview.html: the real client and the real room logic, wired together in one page.
 import { readFileSync, writeFileSync } from "node:fs";
-const GAMES = ["mind", "mlt", "mafia", "imp", "pick", "wwi", "spec", "santa", "mem", "dice", "bomb", "clock"];
+const GAMES = ["mind", "mlt", "mafia", "imp", "pick", "wwi", "spec", "santa", "mem", "dice", "bomb", "clock", "rules"];
 const rd = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const strip = (s) => s.replace(/^import .*$/gm, "").replace(/^export default \{[\s\S]*?^\};\n/m, "").replace(/^export /gm, "");
 const server = "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }\nglobalThis.WebSocketRequestResponsePair = class {};\n" +
-  ["src/games/util.js", "src/games/mind.js", "src/games/mlt.js", "src/games/mafia.js", "src/games/imp.js", "src/games/pick.js", "src/games/wwi.js", "src/games/spec.js", "src/games/santa.js", "src/games/mem.js", "src/games/dice.js", "src/games/bomb.js", "src/games/clock.js", "src/worker.js"].map((f) => strip(rd(f))).join("\n");
+  ["src/games/util.js", "src/games/mind.js", "src/games/mlt.js", "src/games/mafia.js", "src/games/imp.js", "src/games/pick.js", "src/games/wwi.js", "src/games/spec.js", "src/games/santa.js", "src/games/mem.js", "src/games/dice.js", "src/games/bomb.js", "src/games/clock.js", "src/games/night.js", "src/worker.js"].map((f) => strip(rd(f))).join("\n");
 // The preview joins every module into one script, so top-level names must be unique across files.
 const seen = new Map();
 for (const f of ["src/games/util.js", "src/games/mind.js", "src/games/mlt.js", "src/games/mafia.js", "src/games/imp.js", "src/games/pick.js", "src/games/wwi.js", "src/worker.js"]) {

@@ -9,11 +9,15 @@ const PAIRS = [
   ["Know the future", "Know the past"], ["Early bird", "Night owl"], ["Mandazi", "Samosa"],
 ];
 
+// Hot takes reuse the same two-button vote: the subject is the headline, the sides are fixed.
+const TAKES = ["Chapati", "Avocado", "Nyama choma", "Sukuma wiki", "Matatu graffiti", "Tea with mandazi", "Kenyan weddings", "Boda bodas",
+  "Sunday church lunch", "The family WhatsApp group", "Long bus journeys", "Nairobi traffic"];
+
 export class PickASide {
   pickStart() {
     const s = this.s, alone = {};
     for (const id of this.ids()) alone[id] = 0;
-    s.pick = { r: 0, n: 6, pairs: shuffle([...PAIRS]).slice(0, 6), votes: {}, res: null, alone };
+    s.pick = { r: 0, n: 6, pairs: shuffle([...shuffle([...PAIRS]).slice(0, 3).map(([a, b]) => ({ a, b })), ...shuffle([...TAKES]).slice(0, 3).map((h) => ({ a: "Overrated", b: "Underrated", h }))]), votes: {}, res: null, alone };
     this.pickRound();
   }
   pickRound() { const m = this.s.pick; m.votes = {}; m.res = null; this.s.phase = "play"; this.alarmIn = 20000; }

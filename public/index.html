@@ -126,6 +126,27 @@ input[type=range]{padding:0;border:0;background:none;height:44px;accent-color:va
 .bomb{font-size:96px;text-align:center;line-height:1.1}.bomb.hot{animation:shake .5s infinite}.bomb.boom{animation:pop .5s}
 .clk{font:700 64px Georgia,serif;text-align:center;margin:8px 0}
 @keyframes drainv{from{width:var(--w)}to{width:0}}
+.night{background:var(--deep);border-radius:14px;padding:12px 14px}
+.nrow{display:flex;align-items:center;gap:10px;padding:4px 0}
+.nrow i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px sans-serif;font-style:normal;color:#111}
+.nrow span{flex:1}.nrow em{color:var(--brass);font-style:normal;font-size:13px}.nrow b{width:28px;text-align:right}
+.steps{display:flex;gap:8px}
+.steps div{flex:1;background:var(--chip);border-radius:12px;padding:10px 6px;font-size:12px;line-height:1.3;color:var(--mute)}
+.steps b{display:block;font:700 20px Georgia,serif;color:var(--brass)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:var(--paper);background:var(--chip);border:0;border-radius:12px;padding:10px 4px}
+.tile span{font-size:26px}.tile small{font-size:11px;color:var(--mute)}
+.picker{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{flex-direction:row;align-items:center;gap:10px;padding:10px 12px}
+.opt b{font-size:15px}.opt small{font-size:12px}
+.ic{font-size:26px}
+.howto{background:var(--deep);border-radius:14px;padding:12px 16px;text-align:left}
+.howto h3{margin:0 0 6px;font-size:16px}
+.howto ol{margin:0;padding-left:20px;color:var(--mute);font-size:14px;display:flex;flex-direction:column;gap:6px}
+.sheet{position:fixed;inset:0;background:#04140fe6;display:grid;place-items:center;padding:20px;z-index:20;overflow:auto}
+.card2{width:min(100%,420px);background:var(--felt);border:2px solid #1d6352;border-radius:20px;padding:20px;text-align:left;animation:rise .3s both}
+.card2 .ic{font-size:44px}.card2 h2{margin:4px 0}
+.card2 ol{padding-left:20px;margin:12px 0 16px;display:flex;flex-direction:column;gap:8px}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes pop{0%{transform:scale(.4) rotate(-8deg);opacity:0}60%{transform:scale(1.1) rotate(2deg)}to{opacity:1}}
 @keyframes rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
@@ -152,6 +173,7 @@ input[type=range]{padding:0;border:0;background:none;height:44px;accent-color:va
 <script src="/games/dice.js"></script>
 <script src="/games/bomb.js"></script>
 <script src="/games/clock.js"></script>
+<script src="/games/rules.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), app = $("#app");
 const COLORS = ["#ff7b72", "#ffa94d", "#ffd43b", "#8ce99a", "#63e6be", "#74c0fc", "#b197fc", "#f783ac"];
@@ -216,35 +238,49 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", () => live && reconnect());
 
-const bar = () => `<header><span class="brand">Pamoja</span>${!ws || ws.readyState !== 1 ? '<span class="net">Reconnecting…</span>' : ""}<button id="lv">Leave</button></header>`;
+const bar = () => `<header><span class="brand">Pamoja</span>${!ws || ws.readyState !== 1 ? '<span class="net">Reconnecting…</span>' : ""}<button id="hlp" aria-label="How to play">Rules</button><button id="lv">Leave</button></header>`;
 const pl = (p) => `<div class="pl ${p.on ? "" : "off"}"><i style="background:${COLORS[p.c]}">${initial(p.name)}</i><b>${esc(p.name)}</b>${p.id === S.host ? "<em>host</em>" : ""}</div>`;
 
 function home() {
   const h = location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
-  app.innerHTML = `<main class="home"><h1 class="logo">Pamoja</h1><p class="tag">Play your cards in order. Say nothing.</p>
+  app.innerHTML = `<main class="home"><h1 class="logo">Pamoja</h1><p class="tag">Party games for the phones in the room. Nothing to install.</p>
+  <div class="steps"><div><b>1</b>One person starts a game night</div><div><b>2</b>Everyone joins with the 4 letter code</div><div><b>3</b>Pick a game and play</div></div>
   <div><label for="nm" class="lbl">Your name</label><input id="nm" maxlength="14" value="${esc(name)}" placeholder="What should we call you?" autocomplete="off"></div>
-  <button class="btn primary big" id="mk">Start a room</button>
+  <button class="btn primary big" id="mk">Start a game night</button>
   <div class="or">or join your friends</div>
-  <div class="row"><input id="cd" maxlength="4" value="${h}" placeholder="Code" autocapitalize="characters" autocomplete="off"><button class="btn" id="jn">Join</button></div><a class="or" href="/preview.html">No friends around? Try it alone</a></main>`;
+  <div class="row"><input id="cd" maxlength="4" value="${h}" placeholder="Code" autocapitalize="characters" autocomplete="off"><button class="btn" id="jn">Join</button></div>
+  <p class="lbl">${Object.keys(RULES).length} games inside. Tap one to see how it works.</p>
+  <div class="gal">${Object.entries(RULES).map(([k, r]) => `<button class="tile" data-r="${k}"><span>${r.icon}</span><small>${esc(GAMES[k][0])}</small></button>`).join("")}</div>
+  <a class="or" href="/preview.html">No friends around? Try it alone</a></main>`;
 }
-const GAMES = { mind: ["Pamoja", "Silent cards", 2, "Everyone holds cards from 1 to 100. Play them in order without talking. Play too early and the team loses a life."], mlt: ["Most Likely To", "Vote for who fits", 3, "Six rounds. Vote for the person who fits the prompt best, then watch the votes land."], mafia: ["Mafia", "Find the traitors", 5, "Secret roles. Mafia act at night, the town votes by day. Dead players stay silent."], imp: ["Imposter", "Spot the bluffer", 3, "Everyone sees a secret word except one imposter. Give hints, then vote out the bluffer."], pick: ["Pick a Side", "Choose and defend", 3, "Two options, everyone picks at once. Then see who stood alone."], wwi: ["Who Wrote It", "Guess the author", 3, "Everyone writes an anonymous answer. Then guess who wrote each one."], spec: ["Spectrum", "Read each other's minds", 3, "One player sees a hidden spot on a scale and gives a clue. Everyone else places a guess. Closest scores."], santa: ["Secret Santa", "Draw a name in private", 3, "Everyone gets a secret name on their own phone. Nobody can see anyone else's."], mem: ["Pair Up", "Find the matching pairs", 2, "Peek at the board for a few seconds, then uncover the pairs. Everyone races on their own phone."], dice: ["Liar's Dice", "Bluff your way through", 3, "Secret dice. Bid how many of a face are on the table, or call liar. Last player with dice wins."], bomb: ["Bomb Pass", "Hot potato with a fuse", 3, "A hidden fuse is burning. Pass the bomb before it blows. Fewest hits wins."], clock: ["Stop the Clock", "Trust your inner timer", 2, "A counter hides after two seconds. Stop it as close to the target time as you can."] };
+const GAMES = { mind: ["Pamoja", "Silent cards", 2, "Everyone holds cards from 1 to 100. Play them in order without talking. Play too early and the team loses a life."], mlt: ["Most Likely To", "Vote for who fits", 3, "Six rounds. Vote for the person who fits the prompt best, then watch the votes land."], mafia: ["Mafia", "Find the traitors", 5, "Secret roles. Mafia act at night, the town votes by day. Dead players stay silent."], imp: ["Imposter", "Spot the bluffer", 3, "Everyone sees a secret word except one imposter. Give hints, then vote out the bluffer."], pick: ["Pick a Side", "Choose and defend", 3, "Would-you-rathers and hot takes like Avocado: overrated or underrated. Everyone picks at once, then see who stood alone."], wwi: ["Who Wrote It", "Guess the author", 3, "Everyone writes an anonymous answer. Then guess who wrote each one."], spec: ["Spectrum", "Read each other's minds", 3, "One player sees a hidden spot on a scale and gives a clue. Everyone else places a guess. Closest scores."], santa: ["Secret Santa", "Draw a name in private", 3, "Everyone gets a secret name on their own phone. Nobody can see anyone else's."], mem: ["Pair Up", "Find the matching pairs", 2, "Peek at the board for a few seconds, then uncover the pairs. Everyone races on their own phone."], dice: ["Liar's Dice", "Bluff your way through", 3, "Secret dice. Bid how many of a face are on the table, or call liar. Last player with dice wins."], bomb: ["Bomb Pass", "Hot potato with a fuse", 3, "A hidden fuse is burning. Pass the bomb before it blows. Fewest hits wins."], clock: ["Stop the Clock", "Trust your inner timer", 2, "A counter hides after two seconds. Stop it as close to the target time as you can."] };
 function lobby() {
-  const host = S.host === pid, link = location.origin + "/#" + code, g = GAMES[S.game], few = S.players.length < g[2];
-  app.innerHTML = `${bar()}<main><p class="lbl">Room code</p><div class="code">${[...code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>
+  const host = S.host === pid, link = location.origin + "/#" + code, g = GAMES[S.game], r = RULES[S.game], few = S.players.length < g[2];
+  app.innerHTML = `${bar()}<main><p class="lbl">Room code. Friends type this to join.</p><div class="code">${[...code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>
   <div class="row"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Join my Pamoja game: " + link)}">Invite on WhatsApp</a><button class="btn" id="cp">Copy link</button></div>
   <div class="plist">${S.players.map(pl).join("")}</div>
-  <div class="picker">${Object.entries(GAMES).map(([k, v]) => `<button class="opt ${S.game === k ? "on" : ""}" data-g="${k}" ${host ? "" : "disabled"}><b>${v[0]}</b><small>${v[1]}, ${v[2]}+ players</small></button>`).join("")}</div>
+  <p class="lbl">${host ? "Pick a game" : "The host is picking a game"}</p>
+  <div class="picker">${Object.entries(GAMES).map(([k, v]) => `<button class="opt ${S.game === k ? "on" : ""}" data-g="${k}" ${host ? "" : "disabled"}><span class="ic">${RULES[k].icon}</span><span><b>${v[0]}</b><small>${v[2]}+ players</small></span></button>`).join("")}</div>
   ${S.game === "wwi" ? modeChips() : ""}
-  <p class="hint">${g[3]}</p>
-  ${host ? `<button class="btn primary big" id="st" ${few ? "disabled" : ""}>${few ? "Need " + g[2] + " players" : "Start " + g[0]}</button>` : `<p class="wait">Waiting for the host to start</p>`}</main>`;
+  <div class="howto"><h3>${r.icon} How to play ${esc(g[0])}</h3><ol>${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>
+  <p class="hint">Every game gives its top three 3, 2 and 1 points. Points add up all night.</p>
+  ${host ? `<button class="btn primary big" id="st" ${few ? "disabled" : ""}>${few ? "Need " + g[2] + " players" : "Start " + esc(g[0])}</button>` : `<p class="wait">Waiting for the host to start</p>`}</main>`;
 }
 app.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-g],[data-v],[data-a],[data-c],[data-s],[data-o],[data-m],[data-d]");
+  const b = e.target.closest("[data-g],[data-v],[data-a],[data-c],[data-s],[data-o],[data-m],[data-d],[data-r]");
   if (!b || b.disabled) return;
   const d = b.dataset; navigator.vibrate?.(10);
-  if (d.m !== undefined) memTap(+d.m); else if (d.d) diceAdj(d.d); else if (d.s !== undefined) send({ t: "vote", to: +d.s }); else if (d.o) send({ t: "opt", v: d.o }); else if (d.g) send({ t: "pick", game: d.g }); else if (d.v) send({ t: "vote", to: d.v }); else if (d.a) send({ t: "act", to: d.a }); else send({ t: "cast", to: d.c });
+  if (d.r) showRules(d.r); else if (d.m !== undefined) memTap(+d.m); else if (d.d) diceAdj(d.d); else if (d.s !== undefined) send({ t: "vote", to: +d.s }); else if (d.o) send({ t: "opt", v: d.o }); else if (d.g) send({ t: "pick", game: d.g }); else if (d.v) send({ t: "vote", to: d.v }); else if (d.a) send({ t: "act", to: d.a }); else send({ t: "cast", to: d.c });
 });
+const nightHtml = () => {
+  const rows = S.players.map((p) => [p, S.night[p.id] || 0, S.gain[p.id] || 0]).sort((a, b) => b[1] - a[1]);
+  return rows.some((r) => r[1]) ? `<div class="night"><p class="lbl">Tonight's standings</p>${rows.map(([p, n, g]) => `<div class="nrow"><i style="background:${COLORS[p.c]}">${initial(p.name)}</i><span>${esc(p.name)}</span>${g ? `<em>+${g}</em>` : ""}<b>${n}</b></div>`).join("")}</div>` : "";
+};
 function render() {
+  renderCore();
+  if (live && S && (S.phase === "lobby" || S.phase === "over")) { const m = app.querySelector("main"); if (m) m.insertAdjacentHTML("beforeend", nightHtml()); }
+}
+function renderCore() {
   if (!live) return home();
   if (!S) return (app.innerHTML = `${bar()}<main class="mid"><p class="hint">Joining room ${esc(code)}…</p></main>`);
   if (S.phase === "lobby") return lobby();
@@ -279,6 +315,7 @@ const H = {
   hide() { santaShow = false; render(); },
   sdone() { send({ t: "done" }); },
   redraw() { send({ t: "redraw" }); },
+  hlp() { showRules(S && S.game); },
   cstop() { send({ t: "stop", ms: Math.round(performance.now() - clkT0) }); },
   dbid() { send({ t: "bid", q: diceQ, f: diceF }); },
   dliar() { send({ t: "liar" }); },

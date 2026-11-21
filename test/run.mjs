@@ -251,6 +251,27 @@ Object.assign(tests, {
     assert.equal(P[0].st().phase, "over"); assert.ok(P[0].st().dice.winner);
   },
 });
+Object.assign(tests, {
+  async "tonight points carry across games"() {
+    const { r, P, say } = await room(3, "clock"); let g = 0;
+    while (P[0].st().phase !== "over" && g++ < 20) {
+      if (P[0].st().phase === "play") { const tt = r.s.clock.targets[r.s.clock.r] * 1000; await say(P[0], { t: "stop", ms: tt + 900 }); await say(P[1], { t: "stop", ms: tt }); await say(P[2], { t: "stop", ms: tt + 300 }); }
+      else await r.alarm();
+    }
+    const first = { ...P[0].st().night };
+    assert.deepEqual([first.p1, first.p2, first.p0], [3, 2, 1]); assert.deepEqual(P[0].st().gain, first);
+    await say(P[0], { t: "again" }); assert.equal(P[0].st().phase, "lobby"); assert.deepEqual(P[0].st().night, first);
+    await say(P[0], { t: "pick", game: "bomb" }); await say(P[0], { t: "start" }); g = 0;
+    while (P[0].st().phase !== "over" && g++ < 40) await r.alarm();
+    const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    assert.ok(sum(P[0].st().night) > sum(first));
+  },
+  async "hot takes appear in pick a side"() {
+    const { r } = await room(3, "pick");
+    const heads = r.s.pick.pairs.filter((p) => p.h);
+    assert.equal(heads.length, 3); assert.ok(heads.every((p) => p.a === "Overrated" && p.b === "Underrated"));
+  },
+});
 let bad = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try { await fn(); console.log("ok   ", name); } catch (e) { bad++; console.log("FAIL ", name, "\n     ", e.message); }

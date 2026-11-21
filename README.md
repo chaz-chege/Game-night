@@ -1,93 +1,81 @@
 # Pamoja
 
-A pack of party games for 2 to 8 phones. Built with Cloudflare Workers, one Durable Object per room, and a plain HTML client with no frontend build step.
+A pack of party games for 2 to 8 phones. Cloudflare Worker, one Durable Object per room, plain HTML client, no build step.
 
-## Quick start
+## Run locally
 
-```sh
-npm install
-npm run dev
-```
+    npm install
+    npm run dev
 
-Open the printed local URL on each phone over the same Wi-Fi. One phone creates the room, then share the room link or 4-character code.
+Open the printed address on two or more phones on the same Wi-Fi.
 
 ## Deploy
 
-```sh
-npx wrangler login
-npm run deploy
-```
+    npx wrangler login
+    npm run deploy
 
-For a custom domain, add a route to `wrangler.jsonc` and deploy again:
+To serve it from a Neatkit subdomain, add this to `wrangler.jsonc` and deploy again:
 
-```jsonc
-"routes": [{ "pattern": "play.yourdomain.com", "custom_domain": true }]
-```
+    "routes": [{ "pattern": "play.yourdomain.com", "custom_domain": true }]
 
-## Games
+## Rules as built
 
-| Game | Players | How it plays |
-| --- | ---: | --- |
-| Pamoja | 2+ | Silent cards. Play your lowest card in order without talking; playing too early costs a life. |
-| Most Likely To | 3+ | Vote for who fits each prompt, then watch the votes land. |
-| Mafia | 5+ | Secret roles, night actions, and day votes. Dead players stay silent. |
-| Imposter | 3+ | Everyone sees a secret word except the imposter. Give hints, vote, repeat. |
-| Pick a Side | 3+ | Everyone chooses between two options at once; the lone wolf is crowned. |
-| Who Wrote It | 3+ | Write anonymous answers, then guess who wrote each one. Family/Silly/Spicy modes. |
-| Spectrum | 3+ | One player sees a hidden spot on a scale and gives clues; everyone else guesses. |
-| Secret Santa | 3+ | Private draw in one loop, so nobody gets themselves. The server forgets the draw when finished. |
-| Pair Up | 2+ | Memorize paired icons, then race to uncover matches on your own phone. |
-| Liar's Dice | 3+ | Secret dice, rising bids, and liar calls. Last player with dice wins. |
-| Bomb Pass | 3+ | A hidden fuse burns while you pass the bomb. Fewest hits after 5 rounds wins. |
-| Stop the Clock | 2+ | The counter hides after two seconds. Stop as close to the target as you can. |
-
-## Commands
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Builds the preview, then starts Wrangler locally on your Wi-Fi. |
-| `npm run preview` | Builds `public/preview.html` for solo practice. |
-| `npm test` | Runs the plain-Node rule tests. |
-| `npm run deploy` | Builds the preview, then deploys to Cloudflare. |
-
-## How it works
-
-- `src/worker.js` routes `/ws` room connections to a Durable Object and owns the shared lobby, timers, reconnects, and per-player state filtering.
-- `src/games/*.js` contains the server-side rules for each game.
-- `public/index.html` is the app shell and lobby; `public/games/*.js` renders each game screen.
-- The room state is authoritative on the server. Each phone receives only its own hand, role, target, or Secret Santa assignment.
-- Durable Object alarms drive timed phases. Pamoja has a 20-second offline sweep so dropped players do not stall or cost the team lives.
-
-## Pamoja rules
-
-- Cards run from 1 to 100 and are dealt fresh each level.
-- Players always play their lowest card.
-- Playing while someone holds a lower card costs one life, reveals the lower cards, and discards them.
-- Lives equal the player count, with a minimum of 3.
-- Reveal screens advance automatically after 7 seconds.
-
-## Preview mode
-
-`npm run preview` builds a solo practice page from the real client and real room logic, with one phone-sized frame per player. `npm run dev` and `npm run deploy` rebuild it automatically.
-
-Use it to check screens, timers, scoring, and rules. It cannot tell you whether a game is fun; that still needs real phones and real players.
+- Cards 1 to 100, dealt fresh each level, `level` cards per player. Levels cap at 10 (fewer with big groups).
+- You always play your lowest card. Playing while someone holds a lower card costs one life, and those lower cards are revealed and discarded.
+- Lives equal the player count, minimum 3. Tune it in `deal()` in `src/worker.js`.
+- The reveal screen continues by itself after 7 seconds.
 
 ## Known gaps
 
-- This is tuned for family/friends, not public strangers: players are identified by a browser-stored id, there are no rate limits, and rooms are not garbage-collected yet.
-- Pair Up and Stop the Clock trust the client for timing/progress; fine for family, not cheat-proof.
-- Secret Santa has a host redraw for stalled draws, but no automatic timeout for a player who stays online and never looks.
-- There is no sound yet.
+- Pamoja: a player who is offline or leaves for 20 seconds has their cards removed (no life lost) and is skipped on later deals until they rejoin. Every game except Secret Santa runs on timers. If a Santa draw stalls because someone is offline or never looks, the host taps Redraw, which drops offline players and draws again.
+- No sound yet, and rooms are never cleaned up.
+- Players are identified by an id stored in the browser. That is fine for family, not for strangers.
+
+## Games
+
+- **Pamoja** (2+ players): silent cards, described above.
+- **Most Likely To** (3+): six rounds of voting with an animated reveal. Votes lock when everyone has voted or after 25 seconds.
+- **Imposter** (3+): one player does not know the secret word. Hints, a vote, then a reveal. Up to 5 rounds, and nobody is the imposter twice.
+- **Pick a Side** (3+): six rounds, half would-you-rathers and half hot takes ("Avocado: overrated or underrated?"). Everyone picks at once, then the smaller side is highlighted. The lone wolf is crowned at the end.
+- **Who Wrote It** (3+): the host picks Silly (nothing personal), Family (personal, family friendly) or Spicy (cheeky, adults only). Everyone writes an anonymous answer, then guesses the author of each one. Players can pass on personal prompts. Answers are deleted when the game ends.
+- **Spectrum** (3+): the clue giver sees a hidden spot between two poles and says a clue. Everyone else slides to guess, and every guess lands on the dial at the reveal.
+- **Secret Santa** (3+): a private draw in one loop, so nobody gets themselves. Each phone can only see its own person, and the server forgets the draw when the host finishes it.
+- **Pair Up** (2+): classic matching pairs. Everyone gets the same board of paired icons, peeks for a few seconds, then uncovers pairs on their own phone, all at once. Three boards (6, 8 and 10 pairs). A point per pair, plus 3, 2, 1 for the first three to finish. The board lives on each phone, which is fine for family but not cheat-proof.
+- **Bomb Pass** (3+): a hidden fuse burns for 12 to 30 seconds. Pass the bomb, but never straight back. Whoever holds it takes a hit; fewest hits after 5 rounds wins.
+- **Stop the Clock** (2+): the counter hides after two seconds, so stop it as close to the target as you can. Each phone times itself, so network lag never decides the winner.
+- **Liar's Dice** (3+): five secret dice each. Bid, raise, or call liar. Loser of each challenge loses a die; last player standing wins. 30 seconds per turn, then the game forces a move.
+- **Mafia** (5+): one mafia up to 5 players, two from 6. Doctor and detective are always in play. Everyone makes a night pick, including villagers, so nobody can be identified by timing. Day voting ends when everyone votes or after 90 seconds. Dead players see all roles and must stay silent.
 
 ## Layout
 
-```text
-src/worker.js          room routing, lobby, reconnects, shared plumbing
-src/games/*.js         server rules for every game
-public/index.html      app shell, lobby, connection handling
-public/games/*.js      one screen file per game
-scripts/build-preview.mjs  builds the solo preview page
-test/run.mjs           plain-Node rule tests
-```
+    src/worker.js          routing, room plumbing, lobby, reconnect
+    src/games/mind.js      Pamoja server logic
+    src/games/mlt.js       Most Likely To server logic and prompts
+    src/games/mafia.js     Mafia server logic
+    public/index.html      shell, lobby, connection handling
+    public/games/*.js      one screen file per game
 
-`package-lock.json` is committed for reproducible installs. `public/preview.html`, `node_modules`, and `.wrangler` are generated and ignored.
+## Scripts
+
+    npm install      # installs the pinned wrangler
+    npm run dev      # local server, reachable from phones on your Wi-Fi
+    npm test         # rule tests, plain Node
+    npm run deploy
+
+## Preview mode (practice alone)
+
+`npm run preview` builds `public/preview.html`: the real client and the real game logic running in one page, one phone-sized frame per player. `npm run dev` and `npm run deploy` rebuild it first, so it is always current. Open `/preview.html` on the running app, or use the "Try it alone" link on the home screen. It tests screens and rules. It cannot tell you whether a game is fun.
+
+## Git
+
+    git init && git add . && git commit -m "First playable build"
+
+`package-lock.json` should be committed. `public/preview.html` is generated and already ignored.
+
+## Tonight standings
+
+Every game awards 3, 2 and 1 points to its top three finishers (ties share a tier; Pamoja and Mafia award 2 to the winning side). Points carry across games until the room closes, and show in the lobby and on every end screen.
+
+## Rules text
+
+How-to-play text for every game lives in `public/games/rules.js`. It shows on the home screen, in the lobby for the selected game, and behind the Rules button during a game. Add an entry there when you add a game.
