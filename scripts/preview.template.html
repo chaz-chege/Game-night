@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pamoja preview</title>
+<style>
+:root{color-scheme:dark;--bg:#071d18;--ink:#f7efdc;--mute:#8fb3a6;--brass:#e0a82e}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px}
+.bar b{font:700 20px Georgia,serif;color:var(--brass);margin-right:6px}
+select,button{font:inherit;padding:8px 12px;border-radius:10px;border:2px solid #1d6352;background:#0d3b30;color:var(--ink)}
+button{background:var(--brass);color:#2b1f00;border-color:var(--brass);font-weight:700;cursor:pointer}
+.hint{color:var(--mute);font-size:13px}
+.phones{display:flex;gap:18px;overflow-x:auto;padding:8px 16px 28px}
+.ph{flex:none;width:340px}
+.ph>b{display:block;text-align:center;margin:0 0 8px;color:var(--mute);font-weight:600}
+iframe{width:340px;height:660px;border:7px solid #02100c;border-radius:30px;background:#082a22;display:block}
+</style>
+</head>
+<body>
+<div class="bar"><b>Pamoja preview</b>
+<select id="g" aria-label="Game"><option value="mind">Pamoja (silent cards)</option><option value="mlt">Most Likely To</option><option value="mafia">Mafia</option><option value="imp">Imposter</option><option value="pick">Pick a Side</option><option value="wwi">Who Wrote It</option><option value="spec">Spectrum</option><option value="santa">Secret Santa</option><option value="mem">Pair Up</option><option value="dice">Liar's Dice</option><option value="bomb">Bomb Pass</option><option value="clock">Stop the Clock</option></select>
+<select id="n" aria-label="Players"></select>
+<button id="go">Launch</button>
+<span class="hint">Every frame is a separate phone. Tap inside each one to play as that person. Timers are real.</span></div>
+<div class="phones" id="ph"></div>
+<script>
+/*SERVER*/
+</script>
+<script>
+const CLIENT = /*CLIENT*/;
+const $ = (i) => document.getElementById(i), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const NAMES = ["Amina", "Brian", "Chebet", "Dennis", "Eve", "Faith", "Gitau", "Halima"], rooms = {};
+for (let i = 2; i <= 8; i++) $("n").add(new Option(i + " players", i));
+$("n").value = 5;
+
+function getRoom(code) {
+  if (rooms[code]) return rooms[code];
+  const store = new Map(), socks = [], rm = { socks, timer: null };
+  const ctx = {
+    storage: { get: async (k) => store.get(k), put: async (k, v) => { store.set(k, v); },
+      setAlarm: async (t) => { clearTimeout(rm.timer); rm.timer = setTimeout(() => rm.r.alarm(), Math.max(0, t - Date.now())); } },
+    setWebSocketAutoResponse() {}, blockConcurrencyWhile: (f) => f(), acceptWebSocket: (w) => socks.push(w), getWebSockets: () => socks.slice(),
+  };
+  rm.r = new Room(ctx, {});
+  return (rooms[code] = rm);
+}
+// A fake WebSocket that talks straight to the in-page Room, so the real server code runs here.
+window.wsFor = () => class {
+  constructor(url) {
+    const me = this, rm = getRoom(/room=([A-Z0-9]+)/.exec(url)[1]);
+    this.readyState = 0; this.rm = rm;
+    this.srv = { att: null, send(x) { setTimeout(() => me.readyState === 1 && me.onmessage && me.onmessage({ data: x }), 0); },
+      serializeAttachment(a) { this.att = a; }, deserializeAttachment() { return this.att; }, close() {} };
+    rm.socks.push(this.srv);
+    setTimeout(() => { me.readyState = 1; me.onopen && me.onopen(); }, 40);
+  }
+  send(d) {
+    if (this.readyState !== 1) return;
+    if (d === "ping") return setTimeout(() => this.onmessage && this.onmessage({ data: "pong" }), 0);
+    this.rm.r.webSocketMessage(this.srv, d);
+  }
+  close() {
+    if (this.readyState > 1) return;
+    this.readyState = 3;
+    const i = this.rm.socks.indexOf(this.srv); if (i >= 0) this.rm.socks.splice(i, 1);
+    this.rm.r.webSocketClose(this.srv);
+    this.onclose && this.onclose();
+  }
+};
+
+$("go").onclick = async () => {
+  const g = $("g").value, n = Math.max(MIN[g], +$("n").value), code = Math.random().toString(36).slice(2, 6).toUpperCase(), wins = [];
+  $("ph").innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("div"); d.className = "ph";
+    d.innerHTML = "<b>" + NAMES[i] + (i ? "" : " (host)") + "</b><iframe title=\"" + NAMES[i] + "\"></iframe>";
+    $("ph").append(d);
+    const f = d.querySelector("iframe"), doc = f.contentDocument;
+    doc.open(); doc.write(CLIENT); doc.close(); wins.push(f.contentWindow);
+  }
+  await sleep(250);
+  for (let i = 0; i < n; i++) {
+    wins[i].eval("name=" + JSON.stringify(NAMES[i]) + ";ls.set('name',name);enter(" + JSON.stringify(code) + "," + (i === 0) + ")");
+    await sleep(i ? 120 : 400);
+  }
+  await sleep(500); wins[0].eval("send({t:'pick',game:" + JSON.stringify(g) + "})");
+  await sleep(300); wins[0].eval("send({t:'start'})");
+};
+</script>
+</body>
+</html>

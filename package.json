@@ -1,0 +1,14 @@
+{
+  "name": "pamoja",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "node scripts/build-preview.mjs",
+    "dev": "npm run preview && wrangler dev --ip 0.0.0.0",
+    "deploy": "npm run preview && wrangler deploy",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.165.0"
+  }
+}
