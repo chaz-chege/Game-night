@@ -1,5 +1,6 @@
 // Who Wrote It: write anonymous answers, then guess the author of each one.
 import { shuffle } from "./util.js";
+import { themed } from "./themed.js";
 
 // Three modes the host picks in the lobby. Answers are deleted when the game ends.
 const WWI_PROMPTS = {
@@ -14,9 +15,8 @@ const WWI_PROMPTS = {
     "Your go-to excuse", "A place you dream of visiting",
   ],
   spicy: [
-    "The most embarrassing thing on your phone right now", "Your biggest ick", "A white lie you tell all the time",
-    "Your worst date in one line", "A text you regret sending", "The most expensive silly thing you ever bought",
-    "A guilty pleasure you would never admit to your boss", "The worst advice you ever followed",
+    "The most embarrassing thing I ever did in public", "A white lie I tell all the time", "A text I regret sending", "The silliest thing I ever spent money on",
+    "The worst advice I ever followed", "Something I pretend to like", "What this family would be arrested for", "The real reason I was late",
   ],
 };
 
@@ -24,7 +24,7 @@ export class WhoWroteIt {
   wwiStart() {
     const s = this.s, mode = s.mode || "family", pts = {};
     for (const id of this.ids()) pts[id] = 0;
-    s.wwi = { r: 0, n: 3, mode, prompts: shuffle([...WWI_PROMPTS[mode]]).slice(0, 3), pts, answers: {}, order: [], k: 0, guesses: {}, res: null };
+    s.wwi = { r: 0, n: 3, mode, prompts: shuffle([...shuffle([...themed(s.theme, "wwi")]).slice(0, 1), ...shuffle([...WWI_PROMPTS[mode]])].slice(0, 3)), pts, answers: {}, order: [], k: 0, guesses: {}, res: null };
     this.wwiRound();
   }
   wwiRound() { const m = this.s.wwi; m.answers = {}; m.order = []; m.k = 0; m.guesses = {}; m.res = null; this.s.phase = "play"; this.alarmIn = 75000; }

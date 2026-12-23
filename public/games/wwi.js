@@ -1,7 +1,7 @@
 // Who Wrote It screens: mode chips, writing box, guess the author, reveal, scores.
 let wwiRound = -1;
-const MODES = { fun: ["Silly", "Nothing personal"], family: ["Family", "Personal, but family friendly"], spicy: ["Spicy", "Cheeky and for adults only"] };
-const modeChips = () => `<div class="plist">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${S.mode === k ? "on" : ""}" data-o="${k}" ${S.host === pid ? "" : "disabled"}>${v[0]}</button>`).join("")}</div><p class="hint">${MODES[S.mode][1]}.${S.mode === "spicy" ? " Everyone in the room should be comfortable with that." : ""}</p>`;
+const MODES = { fun: ["Silly", "Nothing personal"], family: ["Family", "Personal, but family friendly"], spicy: ["Cheeky", "A bit more revealing, still fine for grandma"] };
+const modeChips = () => `<div class="plist">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${S.mode === k ? "on" : ""}" data-o="${k}" ${S.host === pid || tv ? "" : "disabled"}>${v[0]}</button>`).join("")}</div><p class="hint">${MODES[S.mode][1]}.</p>`;
 function wwiView() {
   const m = S.wwi, ph = S.phase, r = m.res;
   // Do not rebuild the screen while someone is typing, or the keyboard would close.
@@ -15,5 +15,5 @@ function wwiView() {
 }
 function wwiEnd() {
   const pts = S.wwi.pts, rows = S.players.map((p) => [p, pts[p.id] || 0]).sort((a, b) => b[1] - a[1]), mx = Math.max(1, rows[0][1]);
-  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">✍️</div><h2>${esc(rows[0][0].name)} knows everyone best</h2><p class="hint">Points for good guesses and for fooling people</p><div class="bars">${rows.map(([p, n], i) => `<div class="br" style="--i:${i}"><span>${esc(p.name)}</span><div><i style="width:${(n / mx) * 100}%;background:${COLORS[p.c]}"></i></div><b>${n}</b></div>`).join("")}</div><button class="btn primary big" id="ag">Play again</button></main>`;
+  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">${ico(S.game)}</div><h2>${esc(rows[0][0].name)} knows everyone best</h2><p class="hint">Points for good guesses and for fooling people</p><div class="bars">${rows.map(([p, n], i) => `<div class="br" style="--i:${i}"><span>${esc(p.name)}</span><div><i style="width:${(n / mx) * 100}%;background:${COLORS[p.c]}"></i></div><b>${n}</b></div>`).join("")}</div><button class="btn primary big" id="ag">Play again</button></main>`;
 }

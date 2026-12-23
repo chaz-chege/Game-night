@@ -1,0 +1,2 @@
+{ "name": "Pamoja party games", "short_name": "Pamoja", "start_url": "/", "display": "standalone", "background_color": "#2A1E6B", "theme_color": "#2A1E6B",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

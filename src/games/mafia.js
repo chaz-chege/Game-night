@@ -3,12 +3,12 @@ import { shuffle } from "./util.js";
 export class Mafia {
   alive() { return Object.keys(this.s.mf.alive).filter((id) => this.s.mf.alive[id]); }
   mfStart() {
-    const s = this.s, ids = shuffle(this.ids()), nm = ids.length >= 6 ? 2 : 1, roles = {}, alive = {};
+    const s = this.s, ids = shuffle(this.ids()), nm = ids.length >= 10 ? 3 : ids.length >= 6 ? 2 : 1, roles = {}, alive = {};
     ids.forEach((id, i) => { roles[id] = i < nm ? "mafia" : i === nm ? "doctor" : i === nm + 1 ? "detective" : "villager"; alive[id] = true; });
     s.mf = { roles, alive, rnd: 1, acts: {}, votes: {}, dawn: null, out: null, inv: null };
     this.mfNight();
   }
-  mfNight() { const f = this.s.mf; f.acts = {}; f.votes = {}; f.inv = null; this.s.phase = "night"; this.alarmIn = 35000; }
+  mfNight() { const f = this.s.mf; f.acts = {}; f.votes = {}; f.inv = null; this.s.phase = "night"; this.s.tw = null; this.alarmIn = 35000; }
   mfAct(pid, m) {
     const s = this.s, f = s.mf;
     if (!f || !f.alive[pid] || (m.to !== "skip" && !f.alive[m.to])) return;
@@ -53,7 +53,7 @@ export class Mafia {
   mfTick() {
     const s = this.s, f = s.mf;
     if (s.phase === "night") this.mfDawn();
-    else if (s.phase === "dawn") { if (!this.mfCheck()) { s.phase = "day"; this.alarmIn = 90000; } }
+    else if (s.phase === "dawn") { if (!this.mfCheck()) { s.phase = "day"; this.alarmIn = Math.max(45000, 90000 - (f.rnd - 1) * 15000); s.tw = f.rnd > 1 ? "Shorter day" : null; } }
     else if (s.phase === "day") this.mfVerdict();
     else if (s.phase === "verdict") { if (!this.mfCheck()) { f.rnd++; this.mfNight(); } }
   }

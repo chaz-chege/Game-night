@@ -1,13 +1,15 @@
-// Imposter: everyone sees the secret word except one player, who only sees the category.
+// Imposter: everyone sees the secret word except one player. From round 3 the imposter gets a similar word instead,
+// and does not know they are the imposter.
 import { shuffle } from "./util.js";
 
 const WORDS = {
-  Food: ["ugali", "chapati", "nyama choma", "mandazi", "githeri", "sukuma wiki", "pilau", "samosa"],
-  Places: ["market", "church", "matatu stage", "school", "hospital", "shamba", "stadium", "salon"],
-  Animals: ["lion", "giraffe", "goat", "chicken", "cow", "monkey", "zebra", "elephant"],
-  Jobs: ["teacher", "doctor", "mechanic", "farmer", "driver", "tailor", "pilot", "barber"],
-  "At home": ["sufuria", "jiko", "radio", "charcoal", "blanket", "mattress", "kettle", "bucket"],
+  Food: [["ugali", "rice"], ["chapati", "mandazi"], ["pilau", "biryani"], ["samosa", "spring roll"], ["tea", "coffee"], ["nyama choma", "barbecue"]],
+  Places: [["market", "supermarket"], ["school", "university"], ["hospital", "clinic"], ["stadium", "gym"], ["matatu stage", "bus station"], ["shamba", "garden"]],
+  Animals: [["lion", "leopard"], ["goat", "sheep"], ["chicken", "duck"], ["monkey", "baboon"], ["cow", "bull"], ["giraffe", "zebra"]],
+  Jobs: [["teacher", "lecturer"], ["doctor", "nurse"], ["mechanic", "driver"], ["barber", "tailor"], ["farmer", "gardener"], ["pilot", "driver"]],
+  "At home": [["sufuria", "pot"], ["jiko", "cooker"], ["radio", "TV"], ["kettle", "flask"], ["bucket", "basin"], ["blanket", "duvet"]],
 };
+const LEVELS = ["Level 1: Blank", "Level 1: Blank", "Level 2: Twins", "Level 2: Twins", "Level 2: Twins"];
 
 export class Imposter {
   impStart() {
@@ -20,10 +22,12 @@ export class Imposter {
   impRound() {
     const s = this.s, m = s.imp, cats = Object.keys(WORDS);
     m.cat = cats[Math.floor(Math.random() * cats.length)];
-    m.word = shuffle([...WORDS[m.cat]])[0];
+    const [word, twin] = shuffle([...WORDS[m.cat]])[0];
+    m.word = word; m.twin = m.r >= 2 ? twin : null;
     m.who = m.queue[m.r % m.queue.length];
     m.order = shuffle(this.ids());
     m.votes = {}; m.res = null;
+    s.lv = LEVELS[m.r] || LEVELS[4]; s.tw = m.twin ? "The imposter has a similar word" : null;
     s.phase = "play"; this.alarmIn = 90000;
   }
   impGo() { const s = this.s; if (s.phase === "play") { s.phase = "vote"; this.alarmIn = 40000; } }

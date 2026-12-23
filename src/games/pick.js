@@ -1,5 +1,6 @@
 // Pick a Side: everyone chooses A or B at once, then the room sees who stood alone.
 import { shuffle } from "./util.js";
+import { themed } from "./themed.js";
 
 const PAIRS = [
   ["Ugali with sukuma", "Chapati with beans"], ["Always be early", "Always be late"], ["Live in Nairobi", "Live in the village"],
@@ -11,13 +12,13 @@ const PAIRS = [
 
 // Hot takes reuse the same two-button vote: the subject is the headline, the sides are fixed.
 const TAKES = ["Chapati", "Avocado", "Nyama choma", "Sukuma wiki", "Matatu graffiti", "Tea with mandazi", "Kenyan weddings", "Boda bodas",
-  "Sunday church lunch", "The family WhatsApp group", "Long bus journeys", "Nairobi traffic"];
+  "Sunday church lunch", "The family WhatsApp group", "Long bus journeys", "Nairobi traffic", "Mandazi", "Ugali", "Pilau", "Githeri", "Chips mayai", "Mukimo"];
 
 export class PickASide {
   pickStart() {
     const s = this.s, alone = {};
     for (const id of this.ids()) alone[id] = 0;
-    s.pick = { r: 0, n: 6, pairs: shuffle([...shuffle([...PAIRS]).slice(0, 3).map(([a, b]) => ({ a, b })), ...shuffle([...TAKES]).slice(0, 3).map((h) => ({ a: "Overrated", b: "Underrated", h }))]), votes: {}, res: null, alone };
+    s.pick = { r: 0, n: 6, pairs: shuffle([...[...shuffle([...themed(s.theme, "pick")]).slice(0, 2), ...shuffle([...PAIRS])].slice(0, 3).map(([a, b]) => ({ a, b })), ...shuffle([...TAKES]).slice(0, 3).map((h) => ({ a: "Overrated", b: "Underrated", h }))]), votes: {}, res: null, alone };
     this.pickRound();
   }
   pickRound() { const m = this.s.pick; m.votes = {}; m.res = null; this.s.phase = "play"; this.alarmIn = 20000; }

@@ -4,7 +4,7 @@ import { shuffle } from "./util.js";
 
 const ICONS = ["🍎", "🍌", "🍇", "🥕", "🌽", "🚗", "🚌", "✈️", "🚲", "⚽", "🏀", "🎸", "🥁", "📱", "💡", "🔑", "🎒", "☂️", "👓", "👟",
   "⌚", "📷", "🎈", "🎁", "🔔", "📺", "✂️", "🔨", "🛒", "🐓", "🐄", "🐐", "🐘", "🦁", "🐒", "🥚", "🍋", "🎩"];
-const SIZES = [6, 8, 10]; // pairs per board
+const SIZES = [6, 8, 10, 12]; // pairs per board
 const HUNT_MS = 90000;
 
 export class Memory {
@@ -17,7 +17,7 @@ export class Memory {
   memRound() {
     const s = this.s, m = s.mem, k = SIZES[m.r], icons = shuffle([...ICONS]).slice(0, k);
     m.board = shuffle([...icons, ...icons]); m.found = {}; m.done = {}; m.res = null;
-    m.look = 3000 + k * 500;
+    m.look = Math.max(2500, 3000 + k * 500 - m.r * 700);
     s.phase = "play"; this.alarmIn = m.look; // "play" is the peek, "vote" is the hunt
   }
   memProgress(pid, msg) {

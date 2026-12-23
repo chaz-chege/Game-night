@@ -42,6 +42,7 @@ export class Mind {
     if (s.lives <= 0) { s.phase = "over"; s.over = "lost"; return; }
     if (this.empty()) {
       if (s.level >= s.max) { s.phase = "over"; s.over = "won"; return; }
+      if ([3, 6, 9].includes(s.level + 1)) { s.lives++; s.ml++; s.note = "Extra life earned"; }
       return this.deal(s.level + 1, false);
     }
     s.reveal = null;

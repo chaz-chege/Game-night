@@ -18,7 +18,7 @@ function overlay() {
 }
 function end() {
   const won = S.over === "won";
-  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">${won ? "🏆" : "🫠"}</div><h2>${won ? "You cleared every level" : "Out of lives"}</h2>
+  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">${ico(S.game)}</div><h2>${won ? "You cleared every level" : "Out of lives"}</h2>
   <p class="hint">${won ? `All ${S.max} levels, together.` : `You reached level ${S.level} of ${S.max}.`}</p>
   <div class="plist">${S.players.map(pl).join("")}</div><button class="btn primary big" id="ag">Play again</button></main>`;
 }

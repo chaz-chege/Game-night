@@ -1,6 +1,6 @@
 // Mafia screens: night picks, day vote, dawn and verdict reveals, end.
 const ROLE = { mafia: ["Mafia", "Pick someone to eliminate. Your partner picks too, silently."], doctor: ["Doctor", "Pick someone to protect tonight. You may pick yourself."], detective: ["Detective", "Pick someone to investigate. You learn if they are mafia."], villager: ["Villager", "Pick anyone to watch. It changes nothing, but nobody can tell you apart."] };
-const EM = { mafia: "😈", doctor: "🩺", detective: "🔍", villager: "🙂" };
+const EM = { mafia: rolIco("mafia"), doctor: rolIco("doctor"), detective: rolIco("detective"), villager: rolIco("villager") };
 const rolesHtml = (f) => f.roles ? `<div class="plist">${S.players.map((p) => `<div class="pl ${f.alive[p.id] ? "" : "off"}"><i style="background:${COLORS[p.c]}">${EM[f.roles[p.id]]}</i><b>${esc(p.name)}</b></div>`).join("")}</div>` : "";
 const tgList = (att, pool, f) => `<div class="targets">${pool.map((p) => `<button class="tg ${f.mine === p.id ? "on" : ""}" ${att}="${p.id}" ${f.mine ? "disabled" : ""}><i style="background:${COLORS[p.c]}">${initial(p.name)}</i>${esc(p.name)}</button>`).join("")}</div>`;
 function mfView() {
@@ -17,5 +17,5 @@ function mfView() {
 }
 function mfEnd() {
   const w = S.over === "town";
-  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">${w ? "🏘️" : "😈"}</div><h2>${w ? "The town wins" : "The mafia wins"}</h2><p class="hint">Here is who everyone was.</p>${rolesHtml(S.mf)}<button class="btn primary big" id="ag">Play again</button></main>`;
+  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">${ico(S.game)}</div><h2>${w ? "The town wins" : "The mafia wins"}</h2><p class="hint">Here is who everyone was.</p>${rolesHtml(S.mf)}<button class="btn primary big" id="ag">Play again</button></main>`;
 }

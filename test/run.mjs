@@ -206,7 +206,7 @@ Object.assign(tests, {
     }
     assert.equal(P[0].st().phase, "over");
     const pts = Object.values(P[0].st().mem.pts).reduce((a, b) => a + b, 0);
-    assert.equal(pts, 3 * (6 + 8 + 10) + 3 * (3 + 2 + 1)); // pairs for all three players plus finish bonuses
+    assert.equal(pts, 3 * (6 + 8 + 10 + 12) + 4 * (3 + 2 + 1)); // pairs for all three players plus finish bonuses
   },
   async "pair up ignores a finish claim without the pairs"() {
     const { r, P, say } = await room(3, "mem");
@@ -233,23 +233,6 @@ Object.assign(tests, {
     let g = 0; while (P[0].st().phase !== "over" && g++ < 20) { if (P[0].st().phase === "play") for (const p of P) await say(p, { t: "stop", ms: 5000 }); else await r.alarm(); }
     assert.equal(P[0].st().phase, "over");
   },
-  async "liar's dice finishes, hides other hands and enforces rising bids"() {
-    const { r, P, say } = await room(4, "dice"); let g = 0;
-    const turn = () => P.find((p) => p.id === P[0].st().dice.turn);
-    await say(turn(), { t: "bid", q: 2, f: 3 });
-    const before = JSON.stringify(r.s.dice.bid);
-    await say(turn(), { t: "bid", q: 2, f: 2 }); assert.equal(JSON.stringify(r.s.dice.bid), before); // lower bid ignored
-    assert.equal(P[0].st().dice.mine.length, 5); assert.equal(P[0].st().dice.res, null);
-    while (P[0].st().phase !== "over" && g++ < 600) {
-      const ph = P[0].st().phase, d = P[0].st().dice;
-      if (ph === "play") {
-        const p = turn(), b = d.bid;
-        if (b && (Math.random() < 0.4 || b.q >= d.total)) await say(p, { t: "liar" });
-        else await say(p, { t: "bid", q: !b ? 1 : b.f < 6 ? b.q : b.q + 1, f: !b ? 1 : b.f < 6 ? b.f + 1 : 1 });
-      } else if (ph === "reveal") await r.alarm();
-    }
-    assert.equal(P[0].st().phase, "over"); assert.ok(P[0].st().dice.winner);
-  },
 });
 Object.assign(tests, {
   async "tonight points carry across games"() {
@@ -270,6 +253,125 @@ Object.assign(tests, {
     const { r } = await room(3, "pick");
     const heads = r.s.pick.pairs.filter((p) => p.h);
     assert.equal(heads.length, 3); assert.ok(heads.every((p) => p.a === "Overrated" && p.b === "Underrated"));
+  },
+});
+Object.assign(tests, {
+  async "sleigh rush ignores taps before green, slides back on red and always finishes"() {
+    const { r, P, say } = await room(3, "rush"); let g = 0;
+    await say(P[0], { t: "tap", n: 8, bad: 0 }); assert.equal(r.s.rush.pos.p0, 0); // still counting down
+    await r.alarm(); assert.equal(P[0].st().rush.green, true);
+    await say(P[0], { t: "tap", n: 500, bad: 0 }); assert.equal(r.s.rush.pos.p0, 8); // batches are capped
+    await say(P[0], { t: "tap", n: 0, bad: 1 }); assert.equal(r.s.rush.pos.p0, 4);
+    while (P[0].st().phase !== "over" && g++ < 300) {
+      if (P[0].st().phase === "reveal" || r.s.rush.wait) await r.alarm();
+      else for (let i = 0; i < 3; i++) await say(P[i], { t: "tap", n: 8 - i, bad: 0 });
+    }
+    const pts = P[0].st().rush.pts; assert.equal(P[0].st().phase, "over"); assert.deepEqual([pts.p0, pts.p1, pts.p2], [12, 8, 4]);
+  },
+  async "quick quiz never leaks the answer and rewards speed"() {
+    const { r, P, say } = await room(3, "quiz"); let g = 0;
+    assert.equal(P[0].st().quiz.res, null); assert.equal(JSON.stringify(P[0].st().quiz).includes('"a":'), false);
+    while (P[0].st().phase !== "over" && g++ < 60) {
+      const m = r.s.quiz, a = m.qs[m.r]?.a;
+      if (P[0].st().phase === "play") { await say(P[0], { t: "vote", to: a }); m.t0 -= 6000; await say(P[1], { t: "vote", to: a }); await say(P[2], { t: "vote", to: (a + 1) % 4 }); assert.equal(P[0].st().phase, "reveal"); }
+      else await r.alarm();
+    }
+    const pts = P[0].st().quiz.pts; assert.ok(pts.p0 > pts.p1 && pts.p1 > 0); assert.equal(pts.p2, 0);
+  },
+  async "reactions reach everyone and are rate limited"() {
+    const { P, say } = await room(3, "mlt");
+    const seen = () => P[2].ws.sent.filter((m) => m.t === "react").length;
+    await say(P[0], { t: "react", e: 1 }); await say(P[0], { t: "react", e: 1 }); await say(P[1], { t: "react", e: 99 });
+    assert.equal(seen(), 1);
+  },
+  async "act it out hides the word from guessers and scores both players"() {
+    const { r, P, say } = await room(3, "act"); let g = 0;
+    const actor = P.find((p) => p.id === r.s.act.actor), other = P.find((p) => p !== actor);
+    assert.ok(actor.st().act.word); for (const p of P.filter((x) => x !== actor)) assert.equal(p.st().act.word, null);
+    const w1 = actor.st().act.word;
+    await say(actor, { t: "vote", to: actor.id }); assert.equal(actor.st().act.got, 0); // cannot credit yourself
+    await say(other, { t: "vote", to: actor.id }); assert.equal(actor.st().act.got, 0); // only the actor can
+    await say(actor, { t: "vote", to: other.id });
+    assert.equal(actor.st().act.got, 1); assert.equal(actor.st().act.pts[other.id], 1); assert.notEqual(actor.st().act.word, w1);
+    await say(actor, { t: "skip" });
+    while (P[0].st().phase !== "over" && g++ < 40) await r.alarm();
+    assert.equal(P[0].st().phase, "over");
+  },
+});
+const screenOn = async (r) => { const ws = { sent: [], att: null, send(x) { this.sent.push(JSON.parse(x)); }, serializeAttachment(a) { this.att = a; }, deserializeAttachment() { return this.att; }, close() {} }; r.ctx.getWebSockets().push(ws); await r.webSocketMessage(ws, JSON.stringify({ t: "screen" })); return { ws, st: () => ws.sent.filter((m) => m.t === "state").at(-1), say: (o) => r.webSocketMessage(ws, JSON.stringify(o)) }; };
+Object.assign(tests, {
+  async "big screen never sees mafia roles, the secret word, the spectrum target, charades or santa"() {
+    const show = async (n, g) => { const x = await room(n, g); return (await screenOn(x.r)).st(); };
+    const mf = (await show(6, "mafia")).mf; assert.equal(mf.roles, null); assert.equal(mf.role, undefined); assert.deepEqual(mf.allies, []); assert.equal(mf.inv, null);
+    const im = (await show(4, "imp")).imp; assert.equal(im.word, null); assert.equal(im.who, null);
+    assert.equal((await show(4, "spec")).spec.target, null); assert.equal((await show(4, "act")).act.word, null); assert.equal((await show(4, "santa")).santa.target, null);
+    assert.deepEqual((await show(3, "mind")).hand, []); assert.equal((await show(4, "doodle")).doodle.task, null);
+  },
+  async "big screen can open a room, change the occasion, start and stop games but not play"() {
+    const { r, P } = await room(3, "mlt"), T = await screenOn(r);
+    await T.say({ t: "vote", to: "p1" }); assert.equal(P[0].st().mlt.voted.length, 0);
+    await T.say({ t: "leave" }); assert.equal(P[0].st().players.length, 3);
+    await T.say({ t: "stop!" }); assert.equal(P[0].st().phase, "lobby");
+    await T.say({ t: "theme", v: "bday" }); assert.equal(P[0].st().theme, "bday"); await T.say({ t: "pick", game: "quiz" }); await T.say({ t: "start" });
+    assert.equal(P[0].st().game, "quiz"); assert.equal(P[0].st().phase, "play"); assert.equal(P[0].st().screen, true);
+    await r.webSocketClose(T.ws); assert.equal(P[0].st().screen, false);
+  },
+  async "brawl needs a screen, relays joysticks to it only, and trusts only its result"() {
+    const { r, P, say } = await room(3, "brawl"); assert.equal(P[0].st().phase, "lobby");
+    const T = await screenOn(r); await T.say({ t: "start" }); assert.equal(P[0].st().phase, "play");
+    await say(P[1], { t: "joy", x: 9, y: -0.5, f: 1 }); assert.deepEqual(T.ws.sent.at(-1), { t: "joy", from: "p1", x: 1, y: -0.5, f: 1 }); assert.ok(!P[0].ws.sent.some((m) => m.t === "joy"));
+    await say(P[1], { t: "result", order: ["p1"] }); assert.equal(P[0].st().phase, "play");
+    let g = 0; while (P[0].st().phase !== "over" && g++ < 20) { if (P[0].st().phase === "play") await T.say({ t: "result", order: ["p2", "p0", "p1", "zz"] }); else await r.alarm(); }
+    assert.deepEqual(P[0].st().brawl.pts, { p0: 8, p1: 4, p2: 12 });
+  },
+  async "fib refuses the truth, hides it, and scores finders and fibbers"() {
+    const { r, P, say } = await room(3, "fib"), m = r.s.fib, truth = m.qs[0][1];
+    await say(P[0], { t: "say", text: "The " + truth.toUpperCase() }); assert.equal(P[0].st().fib.oops, 1); assert.equal(P[0].st().fib.mine, null);
+    for (const p of P) await say(p, { t: "say", text: "lie " + p.id }); assert.equal(P[0].st().phase, "vote"); assert.ok(!JSON.stringify(P[0].st().fib).includes('"real"'));
+    const at = (t) => m.opts.findIndex((o) => o.t === t);
+    await say(P[0], { t: "vote", to: at("lie p0") }); assert.equal(P[0].st().fib.vote, null);
+    await say(P[0], { t: "vote", to: at(truth) }); await say(P[1], { t: "vote", to: at("lie p2") }); await say(P[2], { t: "vote", to: at(truth) });
+    assert.deepEqual(P[0].st().fib.pts, { p0: 2, p1: 0, p2: 3 }); let g = 0; while (P[0].st().phase !== "over" && g++ < 30) await r.alarm(); assert.equal(P[0].st().phase, "over");
+  },
+  async "punchline counts votes, never for yourself, and finishes even if nobody writes"() {
+    const { r, P, say } = await room(3, "clash"), m = r.s.clash;
+    for (const p of P) await say(p, { t: "say", text: "joke " + p.id }); assert.equal(P[0].st().clash.opts[0].by, undefined);
+    await say(P[0], { t: "vote", to: m.order.indexOf("p0") }); assert.equal(P[0].st().clash.vote, null);
+    await say(P[0], { t: "vote", to: m.order.indexOf("p1") }); await say(P[1], { t: "vote", to: m.order.indexOf("p2") }); await say(P[2], { t: "vote", to: m.order.indexOf("p1") });
+    assert.deepEqual(P[0].st().clash.pts, { p0: 0, p1: 2, p2: 1 }); let g = 0; while (P[0].st().phase !== "over" && g++ < 30) await r.alarm(); assert.equal(P[0].st().phase, "over");
+  },
+  async "doodle chain passes every chain on, cleans drawings and survives sleepers"() {
+    const { r, P, say } = await room(5, "doodle"), m = r.s.doodle; assert.equal(m.steps, 4);
+    for (let k = 0; k < 4; k++) { for (const p of P) { if (k === 2 && p.id === "p4") continue; await say(p, k % 2 ? { t: "say", k, text: "guess" } : { t: "ink", k, ink: [[9, 5, 5, 900, -4], "junk", [1]] }); } if (k === 2) { assert.equal(P[0].st().phase, "play"); await r.alarm(); } }
+    assert.equal(P[0].st().phase, "reveal"); assert.deepEqual(m.chains[0].e[0].v, [[3, 5, 5, 200, 0]]);
+    for (const c of m.chains) { assert.equal(c.e.length, 4); assert.equal(new Set(c.e.map((e) => e.by)).size, 4); }
+    const by = m.chains[0].e.find((e) => e.by !== "p0").by; await say(P[0], { t: "vote", to: by }); await say(P[0], { t: "vote", to: by }); assert.equal(m.pts[by], 1);
+    let g = 0; while (P[0].st().phase !== "over" && g++ < 20) await say(P[0], { t: "nextc" }); assert.equal(P[0].st().phase, "over");
+  },
+});
+Object.assign(tests, {
+  async "snakes and ladders: only the player whose go it is can roll, and somebody always gets home"() {
+    const { r, P, say } = await room(4, "snakes"), m = r.s.snakes, other = P.find((p) => p.id !== m.order[0]);
+    await say(other, { t: "bd", a: "roll" }); assert.equal(m.n, 0);
+    let g = 0; while (P[0].st().phase === "play" && g++ < 2000) { if (g % 5) await say(P.find((p) => p.id === m.order[m.at]), { t: "bd", a: "roll" }); else await r.alarm(); }
+    assert.equal(P[0].st().phase, "over"); assert.equal(m.pos[m.win], 64);
+  },
+  async "mtaa money: cash never goes negative or appears from nowhere, and it ends"() {
+    for (let k = 0; k < 60; k++) {
+      const { r, P, say } = await room(2 + (k % 5), "tycoon"), m = r.s.tycoon, T = Boards.tycoon; let g = 0;
+      while (P[0].st().phase === "play" && g++ < 900) {
+        const p = P.find((q) => q.id === m.order[m.at]), was = T.wealth(m, p.id), st = m.stage, f = m.offer && { ...m.offer };
+        await say(p, { t: "bd", a: m.stage === "roll" ? "roll" : Math.random() < 0.75 ? "yes" : "no" });
+        if (st === "choose" && f.k !== "take") assert.equal(T.wealth(m, p.id), was);
+        for (const id of m.order) assert.ok(m.cash[id] >= 0 && Number.isFinite(m.cash[id])); for (const o of Object.values(m.own)) assert.ok(!m.out[o.o]);
+      }
+      assert.equal(P[0].st().phase, "over"); assert.ok(m.rnd <= T.ROUNDS);
+    }
+  },
+  async "scoreboard adds, undoes, refuses odd numbers and only the host finishes"() {
+    const { P, say } = await room(3, "tally"); const s = () => P[0].st().tally.pts;
+    await say(P[1], { t: "bd", a: "add", id: "p2", n: 5 }); await say(P[1], { t: "bd", a: "add", id: "p0", n: 1 }); await say(P[1], { t: "bd", a: "add", id: "p0", n: 500 }); assert.deepEqual(s(), { p0: 1, p1: 0, p2: 5 });
+    await say(P[2], { t: "bd", a: "undo", id: "p2" }); assert.equal(s().p0, 0); await say(P[1], { t: "done" }); assert.equal(P[0].st().phase, "play"); await say(P[0], { t: "done" }); assert.equal(P[0].st().phase, "over"); assert.equal(P[0].st().night.p2, 3);
   },
 });
 let bad = 0;

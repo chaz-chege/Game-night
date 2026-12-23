@@ -1,81 +1,92 @@
 # Pamoja
 
-A pack of party games for 2 to 8 phones. Cloudflare Worker, one Durable Object per room, plain HTML client, no build step.
+Loud, silly party games for the whole family: Christmas, New Year, birthdays, or no reason at all. There are three ways to play.
+
+- **One device**: a phone, tablet or laptop that gets passed around or sits in the middle. Nobody else needs a phone, and it needs no server or signal once the page has loaded over HTTPS.
+- **Everyone's phone**: 2 to 12 phones join a room with a 4 letter code.
+- **Phones and a big screen**: open Pamoja on a tablet, laptop or TV and choose "Phones and a big screen". It shows a QR code, phones scan it, and then the board, scores and action are on the big screen while secrets and controls stay on the phones. A screen can also join a room that is already open.
+
+Cloudflare Worker, one Durable Object per room, plain HTML client, no build step.
 
 ## Run locally
 
     npm install
-    npm run dev
+    npm run dev      # reachable from phones on your Wi-Fi at the printed address
+    npm test         # server rule tests, plain Node
 
-Open the printed address on two or more phones on the same Wi-Fi.
+Tilt controls, the cheer meter, keeping the screen awake and offline play need HTTPS, so on a phone they only work once deployed. Each has a fallback: buttons instead of tilt, and tapping the winner instead of the meter.
 
 ## Deploy
 
     npx wrangler login
     npm run deploy
 
-To serve it from a Neatkit subdomain, add this to `wrangler.jsonc` and deploy again:
+To use your own domain, add this to `wrangler.jsonc` and deploy again:
 
     "routes": [{ "pattern": "play.yourdomain.com", "custom_domain": true }]
 
-## Rules as built
+## One device games
 
-- Cards 1 to 100, dealt fresh each level, `level` cards per player. Levels cap at 10 (fewer with big groups).
-- You always play your lowest card. Playing while someone holds a lower card costs one life, and those lower cards are revealed and discarded.
-- Lives equal the player count, minimum 3. Tune it in `deal()` in `src/worker.js`.
-- The reveal screen continues by itself after 7 seconds.
+| Game | Players | What happens |
+| --- | --- | --- |
+| Forehead Frenzy | 4+, teams | Phone on your forehead, your team yells clues. Tilt down for yes, up to skip. |
+| Triple Trouble | 4+, teams | The same words three times: describe them, then one word only, then silent acting. |
+| Pass the Bomb | 3+ | Answer the topic, pass the device, don't be holding it when it blows. |
+| Five Seconds | 2+ | Name three yellow things. Now. |
+| Buzzer Battle | 2+, teams | Two giant buzzers and a question. A wrong answer gives the point away. |
+| Freeze! | 2+ | Dance to the music, freeze when it stops. Last dancer wins. |
+| Showdown | 3+ | Two people, one ridiculous challenge, and the loudest cheer decides. |
+| Scribble | 4+, teams | Draw it with a finger while your team guesses. |
+| Mafia | 5+ | Secret roles, eyes closed at night while the device narrates (or pass it round), argue and point by day. |
+| Hum It | 4+, teams | Hum the song, your team shouts the title. |
+| Snakes and Ladders | 2 to 8 | 64 squares, so it takes minutes. |
+| Mtaa Money | 2 to 8 | Buy shops, charge rent, take over other people's. Ten rounds, richest wins. |
+| Sling Puck | 2 at once | Tablet flat between two people. Fling all your discs through the gap. Winner stays on. |
+| Scoreboard | 2+ | Keep score for any game, by person or by team. |
+| Lucky dip | 2+ | Presents, crackers, balloons or chests: points, thefts and dares. |
+| Down the Chimney | 2+ | Christmas only. Drop presents from a moving sleigh. |
+| Perfect Midnight | 2 to 4 at once | New Year only. The countdown vanishes. Hit midnight. |
+| Big Blow | 2+ | Birthdays only. Blow the candles out through the microphone. |
+| The race | 2 to 4 at once | Everyone mashes a corner. Green is go, red drags you back. |
+| The snap | 2 to 4 at once | Slap your pad when the right picture appears, not the fakes. The target changes with the occasion. |
+| Imposter | 3+ | Everyone peeks at the word except one bluffer. |
+| Point! | 3+ | Who is most likely to...? Three, two, one, point. |
+| Secret Santa / Gift Swap | 3+ | Not at birthdays. A private name draw. The names are forgotten afterwards. |
 
-## Known gaps
+Points carry across games. "Crown the champion" runs the podium. Players and scores stay in that browser. The cheer meter only measures loudness: nothing is recorded or sent.
 
-- Pamoja: a player who is offline or leaves for 20 seconds has their cards removed (no life lost) and is skipped on later deals until they rejoin. Every game except Secret Santa runs on timers. If a Santa draw stalls because someone is offline or never looks, the host taps Redraw, which drops offline players and draws again.
-- No sound yet, and rooms are never cleaned up.
-- Players are identified by an id stored in the browser. That is fine for family, not for strangers.
+## Phone games
 
-## Games
+Best with a big screen: the brawl (needs one), Snakes and Ladders, Mtaa Money, the race, Quick Quiz, Big Fat Fib, Punchline, Doodle Chain and Scoreboard. Also: Mafia (5+), Bomb Pass, Imposter, Most Likely To, Act It Out, Pair Up, Stop the Clock, Who Wrote It, Pick a Side, Spectrum, Silent Cards and Secret Santa. How each one works is in `public/games/rules.js`, which is also what players see.
 
-- **Pamoja** (2+ players): silent cards, described above.
-- **Most Likely To** (3+): six rounds of voting with an animated reveal. Votes lock when everyone has voted or after 25 seconds.
-- **Imposter** (3+): one player does not know the secret word. Hints, a vote, then a reveal. Up to 5 rounds, and nobody is the imposter twice.
-- **Pick a Side** (3+): six rounds, half would-you-rathers and half hot takes ("Avocado: overrated or underrated?"). Everyone picks at once, then the smaller side is highlighted. The lone wolf is crowned at the end.
-- **Who Wrote It** (3+): the host picks Silly (nothing personal), Family (personal, family friendly) or Spicy (cheeky, adults only). Everyone writes an anonymous answer, then guesses the author of each one. Players can pass on personal prompts. Answers are deleted when the game ends.
-- **Spectrum** (3+): the clue giver sees a hidden spot between two poles and says a clue. Everyone else slides to guess, and every guess lands on the dial at the reveal.
-- **Secret Santa** (3+): a private draw in one loop, so nobody gets themselves. Each phone can only see its own person, and the server forgets the draw when the host finishes it.
-- **Pair Up** (2+): classic matching pairs. Everyone gets the same board of paired icons, peeks for a few seconds, then uncovers pairs on their own phone, all at once. Three boards (6, 8 and 10 pairs). A point per pair, plus 3, 2, 1 for the first three to finish. The board lives on each phone, which is fine for family but not cheat-proof.
-- **Bomb Pass** (3+): a hidden fuse burns for 12 to 30 seconds. Pass the bomb, but never straight back. Whoever holds it takes a hit; fewest hits after 5 rounds wins.
-- **Stop the Clock** (2+): the counter hides after two seconds, so stop it as close to the target as you can. Each phone times itself, so network lag never decides the winner.
-- **Liar's Dice** (3+): five secret dice each. Bid, raise, or call liar. Loser of each challenge loses a die; last player standing wins. 30 seconds per turn, then the game forces a move.
-- **Mafia** (5+): one mafia up to 5 players, two from 6. Doctor and detective are always in play. Everyone makes a night pick, including villagers, so nobody can be identified by timing. Day voting ends when everyone votes or after 90 seconds. Dead players see all roles and must stay silent.
+Every game awards 3, 2 and 1 points to its top three (Silent Cards and Mafia give 2 to the winning side). Reactions float across every phone, except in the silent games.
+
+## Occasions
+
+Christmas, New Year, Birthday and Any day change the scene, music, hats, team names, prompts, and which games there are. The race, the snap, the brawl and the lucky dip change name, art and rules text (`SKIN` in `public/games/skins.js`). Some games only appear at one occasion (`ONLY` in the same file). The app picks one from the date, and a manual choice lasts for the day. In a room, everyone sees the host's. Words live in `public/party/decks.js` (one device) and `src/games/themed.js` (phones).
 
 ## Layout
 
-    src/worker.js          routing, room plumbing, lobby, reconnect
-    src/games/mind.js      Pamoja server logic
-    src/games/mlt.js       Most Likely To server logic and prompts
-    src/games/mafia.js     Mafia server logic
-    public/index.html      shell, lobby, connection handling
-    public/games/*.js      one screen file per game
+    src/worker.js           routing, room plumbing, lobby, reconnect
+    src/games/*.js          server logic, one file per phone game
+    public/app.js           home screen, lobby, connection handling
+    public/fx.js            occasions, faces, sound, confetti, weather
+    public/games/*.js       one screen file per phone game, plus art.js and rules.js
+    public/tv.js            the big screen: QR code, narrator, and its own view of each game
+    public/games/boards.js  board game rules, shared by the server and one device games
+    public/games/boardui.js board drawing, shared by phones, big screen and one device
+    public/party/core.js    one device engine: players, teams, shelf, scores
+    public/party/*.js       one device games (teams, arcade, talk) and their decks
+    public/sw.js            keeps one device games working offline
 
-## Scripts
+To add a one device game, add an entry to `PG` (see the comment at the top of `core.js`), a picture in `art.js`, a colour in `GC` in `app.js`, and its key to `SHELVES`.
 
-    npm install      # installs the pinned wrangler
-    npm run dev      # local server, reachable from phones on your Wi-Fi
-    npm test         # rule tests, plain Node
-    npm run deploy
+`npm run preview` builds `public/preview.html`: the real client and room logic with one phone-sized frame per player, for trying the phone games alone. `dev` and `deploy` rebuild it first.
 
-## Preview mode (practice alone)
+## Known gaps
 
-`npm run preview` builds `public/preview.html`: the real client and the real game logic running in one page, one phone-sized frame per player. `npm run dev` and `npm run deploy` rebuild it first, so it is always current. Open `/preview.html` on the running app, or use the "Try it alone" link on the home screen. It tests screens and rules. It cannot tell you whether a game is fun.
-
-## Git
-
-    git init && git add . && git commit -m "First playable build"
-
-`package-lock.json` should be committed. `public/preview.html` is generated and already ignored.
-
-## Tonight standings
-
-Every game awards 3, 2 and 1 points to its top three finishers (ties share a tier; Pamoja and Mafia award 2 to the winning side). Points carry across games until the room closes, and show in the lobby and on every end screen.
-
-## Rules text
-
-How-to-play text for every game lives in `public/games/rules.js`. It shows on the home screen, in the lobby for the selected game, and behind the Rules button during a game. Add an entry there when you add a game.
+- Rooms are never cleaned up, and players are identified by an id stored in the browser. Fine for family, not for strangers.
+- A room is one person per phone. If only some people have phones, use one device.
+- The brawl runs on the big screen, so it pauses if that tab is hidden.
+- Fonts (Lilita One and Nunito) load from Google Fonts, with a system fallback.
+- Sound is synthesised in the browser. The tunes are public domain melodies.

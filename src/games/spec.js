@@ -20,6 +20,7 @@ export class Spectrum {
     m.giver = m.queue[m.r % m.queue.length];
     m.target = 8 + Math.floor(Math.random() * 85);
     m.guesses = {}; m.res = null;
+    m.sc = [1, 1, 0.75, 0.6, 0.5][m.r] || 0.5; m.reach = 28 * m.sc; s.tw = m.sc < 1 ? "Tighter scoring" : null;
     s.phase = "play"; this.alarmIn = 60000;
   }
   specGuess(pid, v) {
@@ -32,7 +33,7 @@ export class Spectrum {
     const s = this.s, m = s.spec, got = {};
     let sum = 0;
     for (const [id, v] of Object.entries(m.guesses)) {
-      const b = BANDS.find(([, max]) => Math.abs(v - m.target) <= max), p = b ? b[0] : 0;
+      const b = BANDS.find(([, max]) => Math.abs(v - m.target) <= max * m.sc), p = b ? b[0] : 0;
       got[id] = p; sum += p; m.pts[id] = (m.pts[id] || 0) + p;
     }
     const n = Object.keys(m.guesses).length, gp = n ? Math.round(sum / n) : 0;

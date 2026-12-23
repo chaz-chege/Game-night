@@ -13,7 +13,7 @@ function memTap(i) {
     pFlips++;
     const [a, b] = pOpen;
     if (m.board[a] === m.board[b]) {
-      pMatched.add(a); pMatched.add(b); pOpen = []; navigator.vibrate?.(20);
+      pMatched.add(a); pMatched.add(b); pOpen = []; buzz(20);
       send({ t: "found", n: pMatched.size / 2 });
       if (pMatched.size === m.board.length) send({ t: "fin", flips: pFlips });
     } else { pLock = true; setTimeout(() => { pOpen = []; pLock = false; memBoard(); }, 700); }
@@ -32,5 +32,5 @@ function memView() {
 }
 function memEnd() {
   const pts = S.mem.pts, rows = S.players.map((p) => [p, pts[p.id] || 0]).sort((a, b) => b[1] - a[1]), mx = Math.max(1, rows[0][1]);
-  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">🧠</div><h2>${esc(rows[0][0].name)} has the sharpest memory</h2><p class="hint">Points over ${S.mem.n} boards</p><div class="bars">${rows.map(([p, n], i) => `<div class="br" style="--i:${i}"><span>${esc(p.name)}</span><div><i style="width:${(n / mx) * 100}%;background:${COLORS[p.c]}"></i></div><b>${n}</b></div>`).join("")}</div><button class="btn primary big" id="ag">Play again</button></main>`;
+  app.innerHTML = `${bar()}<main class="mid"><div class="trophy">${ico(S.game)}</div><h2>${esc(rows[0][0].name)} has the sharpest memory</h2><p class="hint">Points over ${S.mem.n} boards</p><div class="bars">${rows.map(([p, n], i) => `<div class="br" style="--i:${i}"><span>${esc(p.name)}</span><div><i style="width:${(n / mx) * 100}%;background:${COLORS[p.c]}"></i></div><b>${n}</b></div>`).join("")}</div><button class="btn primary big" id="ag">Play again</button></main>`;
 }
