@@ -11,10 +11,11 @@ function onTilt(yes, no) {
 PG.guess = {
   name: "Forehead Frenzy", line: "You wear the word. They yell the clues.", min: 4, teams: true, get pick() { return deckPicks(); },
   how: ["Hold the phone on your forehead, screen facing your team.", "They shout clues and act it out. No saying the word!", "Got it? Tilt the phone <b>down</b>. Skip? Tilt it <b>up</b>. Or use the buttons."],
-  play() {
-    const s = [0, 0], next = turns(), total = 4; let n = 0;
+  play(v) {
+    const s = v?.s || [0, 0], next = turns(v?.nx), total = 4; let n = v?.n || 0;
+    const mem = () => keep("guess", { s, n, nx: next.at() });
     const turn = () => {
-      if (n >= total) return finishTeams("guess", s);
+      if (n >= total) return finishTeams("guess", s); mem();
       const t = n % 2, p = next(t);
       passTo("guess", p, `${tname(t)} are guessing. ${n >= 2 ? "Last go for this team!" : "Put it on your forehead."}`, () => { askTilt(); count3("guess", () => run(t)); });
     };
@@ -29,7 +30,7 @@ PG.guess = {
       stage("guess", `${TM}<div class="huge" id="wd" style="flex:1;display:grid;place-items:center">${esc(w)}</div><div class="row" style="width:100%"><button class="btn bad big" data-p="no">Skip</button><button class="btn good big" data-p="ok">Got it</button></div>`, { ok: () => mark(true), no: () => mark(false) });
       onTilt(() => mark(true), () => mark(false));
       clock(60, () => {
-        Snd.buzz(1); n++; const got = log.filter((l) => l[1]).length;
+        Snd.buzz(1); n++; mem(); const got = log.filter((l) => l[1]).length;
         stage("guess", `<p class="say">${tname(t)} got</p><div class="huge">${got}</div><div class="plist">${log.map(([x, ok]) => `<span class="chip" style="${ok ? "" : "opacity:.55;text-decoration:line-through"}">${esc(x)}</span>`).join("")}</div>${score2(s)}<button class="btn primary big wbtn" data-p="go">${n >= total ? "See who won" : "Next team"}</button>`, { go: turn });
         if (got > 4) Pop.burst(90);
       }, { hot: 10 });
@@ -41,18 +42,19 @@ PG.guess = {
 PG.rumble = {
   name: "Triple Trouble", line: "Same words, three rounds, zero dignity.", min: 4, teams: true, get pick() { return deckPicks(); },
   how: ["<b>Round 1:</b> describe the word without saying it.", "<b>Round 2:</b> the same words, but you get one word only.", "<b>Round 3:</b> the same words again. No talking. Act them out."],
-  play() {
-    const s = [0, 0], next = turns(), words = Array.from(new Set(Array.from({ length: 40 }, () => nextWord(PG.rumble.opt)))).slice(0, 14);
+  play(v) {
+    const s = v?.s || [0, 0], next = turns(v?.nx), words = v?.words || Array.from(new Set(Array.from({ length: 40 }, () => nextWord(PG.rumble.opt)))).slice(0, 14);
     const R = [["Say anything", "Describe it. Just never say the word."], ["One word only", "One single word per card. Choose well."], ["Not a sound", "Act it out. No noises, no mouthing."]];
-    let r = 0, t = Math.floor(Math.random() * 2), bag = mix(words);
-    const intro = () => { Snd.whoosh(); stage("rumble", `<p class="say">Round ${r + 1} of 3</p><div class="huge">${R[r][0]}</div><p class="say">${R[r][1]}</p>${score2(s)}<button class="btn primary big wbtn" data-p="go">Start round ${r + 1}</button>`, { go: turn }); };
-    const turn = () => passTo("rumble", next(t), `Everyone else in ${tname(t)} is guessing. ${bag.length} words left in the bowl.`, () => count3("rumble", run));
+    let r = v?.r || 0, t = v?.t ?? Math.floor(Math.random() * 2), bag = v?.bag || mix(words);
+    const mem = (fresh) => keep("rumble", { s, nx: next.at(), words, r, t, bag, fresh }), on = () => { if (++r > 2) return finishTeams("rumble", s); bag = mix(words); intro(); };
+    const intro = () => { mem(true); Snd.whoosh(); stage("rumble", `<p class="say">Round ${r + 1} of 3</p><div class="huge">${R[r][0]}</div><p class="say">${R[r][1]}</p>${score2(s)}<button class="btn primary big wbtn" data-p="go">Start round ${r + 1}</button>`, { go: turn }); };
+    const turn = () => { mem(); passTo("rumble", next(t), `Everyone else in ${tname(t)} is guessing. ${bag.length} words left in the bowl.`, () => count3("rumble", run)); };
     const run = () => {
       let got = 0;
       const show = () => ($("#wd").textContent = bag[0]);
       const end = (empty) => {
-        const w = t; t = 1 - t; Snd.buzz(0); if (!empty) bag = mix(bag);
-        stage("rumble", `<p class="say">${empty ? "The bowl is empty!" : "Time is up!"}</p><div class="huge">${tname(w)} got ${got}</div>${score2(s)}<button class="btn primary big wbtn" data-p="go">${empty ? (r === 2 ? "See who won" : "Next round") : "Next team"}</button>`, { go() { if (!empty) return turn(); if (++r > 2) return finishTeams("rumble", s); bag = mix(words); intro(); } });
+        const w = t; t = 1 - t; Snd.buzz(0); if (!empty) bag = mix(bag); mem();
+        stage("rumble", `<p class="say">${empty ? "The bowl is empty!" : "Time is up!"}</p><div class="huge">${tname(w)} got ${got}</div>${score2(s)}<button class="btn primary big wbtn" data-p="go">${empty ? (r === 2 ? "See who won" : "Next round") : "Next team"}</button>`, { go() { empty ? on() : turn(); } });
         if (got > 3) Pop.burst(80);
       };
       stage("rumble", `${TM}<p class="say">${R[r][0]}</p><div class="huge" id="wd" style="flex:1;display:grid;place-items:center"></div><div class="row" style="width:100%"><button class="btn bad big" data-p="no">Skip</button><button class="btn good big" data-p="ok">Got it</button></div>`, {
@@ -61,17 +63,18 @@ PG.rumble = {
       });
       show(); clock(45, () => end(false), { hot: 8 });
     };
-    intro();
+    !v || v.fresh ? intro() : bag.length ? turn() : on();
   },
 };
 
 PG.draw = {
   name: "Scribble", line: "Terrible drawings, brilliant guesses.", min: 4, teams: true, get pick() { return deckPicks(); },
   how: ["The artist peeks at a secret word, then draws it with a finger.", "No letters, no numbers, no talking.", "Guess in the first half of the time for a bonus point."],
-  play() {
-    const s = [0, 0], next = turns(), total = 6; let n = 0;
+  play(v) {
+    const s = v?.s || [0, 0], next = turns(v?.nx), total = 6; let n = v?.n || 0;
+    const mem = () => keep("draw", { s, n, nx: next.at() });
     const turn = () => {
-      if (n >= total) return finishTeams("draw", s);
+      if (n >= total) return finishTeams("draw", s); mem();
       const t = n % 2, p = next(t);
       passTo("draw", p, `You are drawing for ${tname(t)}. Hide the screen from them!`, () => look(t, p, nextWord(PG.draw.opt)));
     };
@@ -80,9 +83,9 @@ PG.draw = {
       peek(`${esc(w)}<small>Let go to hide it</small>`, () => ($("#rdy").disabled = false));
     };
     const paper = (t, p, w) => {
-      const inks = ["#221B45", "#E0343F", "#1E9E63", "#2F7BEA", "#F0A000", "#FFFFFF"], t0 = Date.now(); let ink = inks[0];
+      const inks = ["#221B45", "#E0343F", "#1E9E63", "#2F7BEA", "#F0A000", "#FFFFFF"], t0 = pnow(); let ink = inks[0];
       const done = (got) => {
-        n++; const quick = Date.now() - t0 < 30000, add = got ? (quick ? 2 : 1) : 0; s[t] += add; got ? Snd.ding() : Snd.buzz(1);
+        n++; const quick = pnow() - t0 < 30000, add = got ? (quick ? 2 : 1) : 0; s[t] += add; mem(); got ? Snd.ding() : Snd.buzz(1);
         const pic = $("canvas.pic")?.toDataURL();
         stage("draw", `<p class="say">It was</p><div class="huge">${esc(w)}</div>${pic ? `<img src="${pic}" alt="What ${esc(p.n)} drew" style="max-width:min(88%,460px);max-height:36vh;border-radius:22px;rotate:-2deg;border:8px solid #fff">` : ""}<p class="say">${got ? `+${add} for ${tname(t)}${quick ? ", with a speed bonus" : ""}` : "Nobody got it. Look at it, though."}</p>${score2(s)}<button class="btn primary big wbtn" data-p="go">${n >= total ? "See who won" : "Next artist"}</button>`, { go: turn });
         if (got) Pop.burst(80);
@@ -106,10 +109,10 @@ PG.draw = {
 PG.quiz = {
   name: "Buzzer Battle", line: "Two giant buzzers. One right answer.", min: 2, teams: true,
   how: ["Put the device between the two teams. Somebody reads the question out loud.", "Know it? Slam your team's buzzer, then say the answer within 7 seconds.", "Right: a point for you. Wrong: a point for them. First to 6 wins."],
-  play() {
-    const s = [0, 0], bank = theme === "xmas" ? [...FACTS, ...XFACTS] : FACTS;
+  play(v) {
+    const s = v?.s || [0, 0];
     const ask = () => {
-      const w = s.findIndex((x) => x >= 6); if (w >= 0) return finishTeams("quiz", s);
+      const w = s.findIndex((x) => x >= 6); if (w >= 0) return finishTeams("quiz", s); keep("quiz", { s });
       const [q, a] = theme === "xmas" && Math.random() < 0.4 ? deal("xf", XFACTS) : deal("f", FACTS);
       const pad = (t) => `<button class="padb ${t ? "" : "top"}" style="--c:${t ? "#4BD594" : "#FF7A84"}" data-pad="${t}" ><span>${tname(t)}</span><span style="font-size:56px;line-height:1">${s[t]}</span><span class="key">${KEYS[t].toUpperCase()} key</span></button>`;
       stage("quiz", `<div class="pads">${pad(0)}<div class="mid2" style="padding:6px 0"><div class="bigt" style="text-align:center">${esc(q)}</div><button class="btn ghost" data-p="skip">Nobody knows</button></div>${pad(1)}</div>`, { pad: (t) => answer(t, q, a), skip: () => show(-1, q, a) }, { raw: true });

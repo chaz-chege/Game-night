@@ -1,10 +1,10 @@
 // Board games on phones. The rules live in public/games/boards.js, which one-device games use as well.
 import "../../public/games/boards.js";
-const WAIT = 40000;
+const WAIT = 40000, BACK = 25000; // a full turn, and the wait for somebody who has only just gone
 export class Board {
   boardStart(g) { const s = this.s; s[g] = Boards[g].make(this.ids()); s.phase = "play"; this.boardClock(g); }
   // Somebody who has wandered off gets a move made for them, quickly if their phone has gone.
-  boardClock(g) { const s = this.s, t = Boards[g].turn(s[g]); if (t) this.alarmIn = s.players[t]?.on ? WAIT : 3500; }
+  boardClock(g) { const s = this.s, t = Boards[g].turn(s[g]); if (t) this.alarmIn = s.players[t]?.on ? WAIT : !s.players[t]?.left && Date.now() - (s.players[t]?.off || 0) < 60000 ? BACK : 3500; }
   boardDo(g, id, m) {
     const s = this.s; if (s.phase !== "play" || !s[g] || !Boards[g].act(s[g], id, m)) return;
     if (Boards[g].over(s[g])) { s.phase = "over"; s.over = "done"; } else this.boardClock(g);

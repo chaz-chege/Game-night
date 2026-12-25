@@ -24,6 +24,7 @@ const MAX = 12;
 const MIN = { mind: 2, mlt: 3, mafia: 5, imp: 3, pick: 3, wwi: 3, spec: 3, santa: 3, mem: 2, bomb: 3, clock: 2, act: 3, rush: 2, quiz: 2, fib: 3, clash: 3, doodle: 4, brawl: 2, snakes: 2, tycoon: 2, tally: 2 };
 const OCCASIONS = ["xmas", "ny", "bday", "any"];
 const REACTIONS = 6;
+const GRACE = 60000; // somebody who looked at another app for less than this still gets dealt into the next game
 const clean = (s, n) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, n);
 
 export default {
@@ -76,13 +77,36 @@ export class Room extends DurableObject {
     };
   }
 
+  // Takes a place in the room. Points are kept by id, so a player who drops out and returns keeps their score.
+  sit(ws, pid, name) {
+    const s = this.s, ps = s.players, used = new Set(Object.values(ps).map((p) => p.c)), old = s.past?.[pid]?.c;
+    let c = 0; while (used.has(c)) c++;
+    ps[pid] = { name, c: old !== undefined && !used.has(old) ? old : c, hand: [], on: true };
+    ws.serializeAttachment({ pid });
+  }
+  // People who arrived during a game wait on this list, and sit down as soon as the room is back in the lobby.
+  waiting() { return this.ctx.getWebSockets().filter((w) => w.deserializeAttachment()?.wait); }
+  // Before a game starts, let go of anyone who has been gone for a while. Their name is remembered so they can come back.
+  clearOut() {
+    const s = this.s;
+    for (const [id, p] of Object.entries(s.players)) if (!p.on && (p.left || Date.now() - (p.off || 0) > GRACE)) { (s.past ||= {})[id] = { name: p.name, c: p.c }; delete s.players[id]; }
+  }
+
+  toLobby() { const s = this.s; s.phase = "lobby"; s.over = null; s.top = null; s.log = []; s.reveal = null; s.sweepAt = null; for (const p of Object.values(s.players)) p.hand = []; s.held = false; }
+
   async commit() {
     const s = this.s;
     if (s) {
+      if (s.phase === "lobby") for (const w of this.waiting()) {
+        const a = w.deserializeAttachment();
+        if (this.ids().length < MAX) this.sit(w, a.pid, a.name);
+      }
+      if (s.owner === undefined) s.owner = s.host;
+      if (s.players[s.owner]?.on) s.host = s.owner; // whoever opened the room gets it back when they return
       const h = s.players[s.host];
       if (!h || !h.on) {
         const next = Object.entries(s.players).find(([, p]) => p.on);
-        if (next) s.host = next[0];
+        if (next) { s.host = next[0]; s.owner ??= next[0]; }
       }
       if (s.phase !== "over") s.awarded = false;
       else if (!s.awarded) { s.awarded = true; this.award(); }
@@ -93,7 +117,8 @@ export class Room extends DurableObject {
     }
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (s && a && (a.screen || s.players[a.pid])) try { ws.send(JSON.stringify(this.view(a.screen ? null : a.pid))); } catch {}
+      if (s && a?.wait) try { ws.send(JSON.stringify({ t: "wait", game: s.game, theme: s.theme || "any", names: Object.values(s.players).map((p) => p.name) })); } catch {}
+      else if (s && a && (a.screen || s.players[a.pid])) try { ws.send(JSON.stringify(this.view(a.screen ? null : a.pid))); } catch {}
     }
   }
 
@@ -102,10 +127,11 @@ export class Room extends DurableObject {
     if (!this.s) { if (!m.create) return this.err(ws, "none", "No room with that code"); this.s = this.newRoom(m, null); }
     else if (m.create && (this.ids().length || this.screens().length)) return this.err(ws, "taken", "Code already in use");
     ws.serializeAttachment({ screen: true });
-    await this.commit();
+    if (this.s.game === "brawl" && this.s.phase === "play") this.alarmIn = 95000; // a reopened screen starts the round again, so give it a full round
+    await this.flush();
   }
   async join(ws, m) {
-    const pid = String(m.pid || "").slice(0, 40);
+    let pid = String(m.pid || "").slice(0, 40);
     const name = String(m.name || "").trim().slice(0, 14) || "Player";
     if (!pid) return;
     let s = this.s;
@@ -116,17 +142,22 @@ export class Room extends DurableObject {
       return this.err(ws, "taken", "Code already in use");
     }
     const ps = s.players;
-    if (!ps[pid]) {
-      if (s.phase !== "lobby") return this.err(ws, "started", "That game has already started");
-      if (this.ids().length >= MAX) return this.err(ws, "full", "That room is full");
-      const used = new Set(Object.values(ps).map((p) => p.c));
-      let c = 0;
-      while (used.has(c)) c++;
-      ps[pid] = { name, c, hand: [], on: true };
+    // Same name, different browser: a link opened inside WhatsApp does not share storage with the phone's own browser.
+    if (!ps[pid] && !s.past?.[pid] && name !== "Player") {
+      const same = (p) => p.name.toLowerCase() === name.toLowerCase(), taken = (id) => ps[id] || this.waiting().some((w) => w.deserializeAttachment().pid === id);
+      const seat = Object.keys(ps).find((id) => !ps[id].on && same(ps[id])) || Object.keys(s.past || {}).find((id) => !taken(id) && same(s.past[id]));
+      if (seat) { pid = seat; try { ws.send(JSON.stringify({ t: "seat", pid })); } catch {} }
     }
-    ps[pid].on = true; ps[pid].out = false;
+    if (!ps[pid]) {
+      if (this.ids().length >= MAX) return this.err(ws, "full", "That room is full");
+      if (s.phase !== "lobby") { ws.serializeAttachment({ pid, name, wait: true }); if (Object.values(ps).every((p) => !p.on && Date.now() - (p.off || 0) > GRACE)) this.toLobby(); return this.commit(); }
+      this.sit(ws, pid, name);
+    }
+    Object.assign(ps[pid], { on: true, out: false, left: false });
     ws.serializeAttachment({ pid });
-    await this.commit();
+    if (s.held) { s.held = false; this.alarmIn = 4000; if (s.game === "mind" && s.phase === "play") { s.sweepAt = Date.now() + 20000; this.alarmIn = 0; } } // somebody is back, so the game carries on
+    else if (s.phase === "play" && globalThis.Boards?.[s.game] && Boards[s.game].turn(s[s.game]) === pid) this.boardClock(s.game); // back in time for their own turn
+    await this.flush();
   }
 
   async webSocketMessage(ws, raw) {
@@ -147,7 +178,7 @@ export class Room extends DurableObject {
     if (m.t === "react") return this.react(ws, pid, m.e);
     if (this.ext(m, pid)) return this.flush();
     if (m.t === "start" && pid === s.host && s.phase === "lobby") {
-      for (const [id, p] of Object.entries(s.players)) if (!p.on) delete s.players[id];
+      this.clearOut();
       if (this.ids().length < 2) return this.commit();
       this.deal(1, true);
     } else if (m.t === "play") this.play(pid);
@@ -156,7 +187,8 @@ export class Room extends DurableObject {
       s.phase = "lobby"; s.over = null; s.top = null; s.log = []; s.reveal = null;
       for (const p of Object.values(s.players)) p.hand = [];
     } else if (m.t === "leave") {
-      if (s.phase === "lobby") delete s.players[pid]; else me.on = false;
+      if (s.phase === "lobby") delete s.players[pid]; else { me.on = false; me.left = true; me.off = Date.now(); }
+      if (s.owner === pid) s.owner = null; // leaving on purpose hands the room over for good
       ws.serializeAttachment({});
     } else return;
     if (this.alarmNeeded) {
@@ -177,6 +209,11 @@ export class Room extends DurableObject {
   }
 
   async alarm() {
+    // Nobody is looking. Hold the game where it is instead of playing it to the end and handing out points.
+    if (this.s && !["lobby", "over"].includes(this.s.phase) && !this.here().length) {
+      if (this.waiting().length) { this.toLobby(); return this.commit(); } // everyone who was playing has gone, so let the newcomers have the room
+      this.s.held = true; return this.ctx.storage.put("s", this.s);
+    }
     if (this.s && this.s.game !== "mind") { this.tick(); return this.flush(); }
     const s = this.s;
     if (s?.phase === "reveal") this.advance();
@@ -190,7 +227,12 @@ export class Room extends DurableObject {
     const p = a && this.s?.players[a.pid];
     if (!p) return;
     const another = this.ctx.getWebSockets().some((w) => w !== ws && w.deserializeAttachment()?.pid === a.pid);
-    if (!another) p.on = false;
+    if (!another) {
+      p.on = false; p.off = Date.now();
+      // The same person may already be back on another browser, waiting for this old connection to die.
+      const w = this.waiting().find((x) => x.deserializeAttachment().name.toLowerCase() === p.name.toLowerCase());
+      if (w && !p.left) { w.serializeAttachment({ pid: a.pid }); Object.assign(p, { on: true, out: false }); try { w.send(JSON.stringify({ t: "seat", pid: a.pid })); } catch {} }
+    }
     await this.flush();
   }
 
@@ -200,10 +242,10 @@ export class Room extends DurableObject {
     if (m.t === "pick" && pid === s.host && s.phase === "lobby" && MIN[m.game]) { s.game = m.game; return true; }
     if (m.t === "opt" && pid === s.host && s.phase === "lobby" && ["fun", "family", "spicy"].includes(m.v)) { s.mode = m.v; return true; }
     if (m.t === "theme" && pid === s.host && s.phase === "lobby" && OCCASIONS.includes(m.v)) { s.theme = m.v; if (m.v === "bday" && s.game === "santa") s.game = "rush"; return true; } // nobody runs a gift draw at a birthday
-    if (m.t === "stop!" && pid === s.host && s.phase !== "lobby") { s.phase = "lobby"; s.over = null; s.top = null; s.log = []; s.reveal = null; s.sweepAt = null; for (const p of Object.values(s.players)) p.hand = []; return true; }
+    if (m.t === "stop!" && pid === s.host && s.phase !== "lobby") { this.toLobby(); return true; }
     if (g === "mind") return false;
     if (m.t === "start" && pid === s.host && s.phase === "lobby") {
-      for (const [id, p] of Object.entries(s.players)) if (!p.on) delete s.players[id];
+      this.clearOut();
       if (this.ids().length < MIN[g] || (g === "brawl" && !this.screens().length)) return true;
       s.lv = s.tw = null;
       if (this[g + "Msg"] || g === "brawl") this[g + "Start"](); else this[{ mlt: "mltStart", mafia: "mfStart", imp: "impStart", pick: "pickStart", wwi: "wwiStart", spec: "specStart", santa: "santaStart", mem: "memStart", bomb: "bombStart", clock: "clockStart", act: "actStart", rush: "rushStart", quiz: "quizStart" }[g]]();

@@ -3,7 +3,8 @@ let clkRnd = -1, clkT0 = 0, clkTimer = null;
 function clockView() {
   const m = S.clock, ph = S.phase;
   if (ph === "play" && m.r !== clkRnd) {
-    clkRnd = m.r; clkT0 = performance.now(); clearInterval(clkTimer);
+    const key = [code, m.r, m.target].join(), o = (ls.get("clkat") || "").split("|"), ago = o[0] === key ? Date.now() - o[1] : NaN; // after a reload the clock has kept running
+    clkRnd = m.r; clkT0 = performance.now() - (ago < 60000 ? ago : 0); if (!(ago < 60000)) ls.set("clkat", key + "|" + Date.now()); clearInterval(clkTimer);
     clkTimer = setInterval(() => {
       const e = $("#clk");
       if (S.phase !== "play") return clearInterval(clkTimer);

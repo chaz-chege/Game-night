@@ -374,6 +374,55 @@ Object.assign(tests, {
     await say(P[2], { t: "bd", a: "undo", id: "p2" }); assert.equal(s().p0, 0); await say(P[1], { t: "done" }); assert.equal(P[0].st().phase, "play"); await say(P[0], { t: "done" }); assert.equal(P[0].st().phase, "over"); assert.equal(P[0].st().night.p2, 3);
   },
 });
+// ---------- leaving and coming back ----------
+const phone = async (r, pid, name) => {
+  const ws = { sent: [], att: null, send(x) { this.sent.push(JSON.parse(x)); }, serializeAttachment(a) { this.att = a; }, deserializeAttachment() { return this.att; }, close() {} };
+  r.ctx.getWebSockets().push(ws); await r.webSocketMessage(ws, JSON.stringify({ t: "join", pid, name }));
+  return { id: pid, ws, st: () => ws.sent.filter((m) => m.t === "state").at(-1), last: () => ws.sent.at(-1) };
+};
+const hangUp = async (r, p) => { const l = r.ctx.getWebSockets(); l.splice(l.indexOf(p.ws), 1); await r.webSocketClose(p.ws); };
+Object.assign(tests, {
+  async "a player who reloads mid-game gets the same seat, score and turn"() {
+    const { r, P, say } = await room(3, "tycoon"); r.s.night = { p1: 5 }; r.s.tycoon.cash.p1 = 432;
+    await hangUp(r, P[1]); assert.equal(P[0].st().players.find((p) => p.id === "p1").on, false);
+    const b = await phone(r, "p1", "N1"), st = b.st(); assert.equal(st.phase, "play"); assert.equal(st.tycoon.cash.p1, 432); assert.equal(st.night.p1, 5); assert.equal(st.players.length, 3);
+  },
+  async "somebody whose phone locks as the host taps play is still in the game"() {
+    const { r, P, say } = await room(4, "quiz"); await say(P[0], { t: "stop!" });
+    await hangUp(r, P[2]); await say(P[0], { t: "start" }); assert.equal(P[0].st().players.length, 4);
+    const b = await phone(r, "p2", "N2"); assert.equal(b.st().phase, "play"); assert.equal(b.st().players.length, 4);
+  },
+  async "somebody gone for ages sits out, waits, then returns with their points"() {
+    const { r, P, say } = await room(4, "quiz"); await say(P[0], { t: "stop!" }); r.s.night = { p2: 7 };
+    await hangUp(r, P[2]); r.s.players.p2.off -= 120000; await say(P[0], { t: "start" }); assert.equal(P[0].st().players.length, 3);
+    const b = await phone(r, "p2", "N2"); assert.equal(b.last().t, "wait"); assert.equal(b.st(), undefined); // and sees nothing of the game
+    await say(P[0], { t: "stop!" }); assert.equal(b.st().players.length, 4); assert.equal(b.st().night.p2, 7);
+  },
+  async "the same name in another browser takes the old seat, but never one in use"() {
+    const { r, P } = await room(3, "quiz"); r.s.night = { p1: 4 }; r.s.quiz.pts.p1 = 9;
+    const copy = await phone(r, "x9", "N1"); assert.equal(copy.last().t, "wait"); await hangUp(r, copy); const early = await phone(r, "x8", "N2"); assert.equal(early.last().t, "wait"); await hangUp(r, P[2]); assert.equal(early.st().you, "p2"); // came back before the old connection had closed
+    await hangUp(r, P[1]); const b = await phone(r, "x1", " n1 "); assert.equal(b.ws.sent[0].t, "seat"); assert.equal(b.ws.sent[0].pid, "p1"); assert.equal(b.st().you, "p1"); assert.equal(b.st().quiz.pts.p1, 9); assert.equal(b.st().players.length, 3);
+  },
+  async "the host gets the room back after a reload, but not after choosing Leave"() {
+    const { r, P, say } = await room(3, "quiz"); await hangUp(r, P[0]); assert.equal(P[1].st().host, "p1");
+    const b = await phone(r, "p0", "N0"); assert.equal(b.st().host, "p0");
+    await say(b, { t: "leave" }); await phone(r, "p0", "N0"); assert.equal(P[1].st().host, "p1");
+  },
+  async "a game pauses when everybody has gone, gives no points, and carries on later"() {
+    const { r, P } = await room(3, "quiz"); const at = r.s.quiz.r; for (const p of P) await hangUp(r, p);
+    for (let i = 0; i < 40; i++) await r.alarm(); assert.equal(r.s.phase, "play"); assert.equal(r.s.quiz.r, at); assert.deepEqual(r.s.night || {}, {});
+    const b = await phone(r, "p1", "N1"); assert.equal(b.st().phase, "play"); await r.alarm(); assert.equal(b.st().phase, "reveal");
+  },
+  async "an abandoned game does not trap a newcomer"() {
+    const { r, P } = await room(3, "quiz"); for (const p of P) await hangUp(r, p); for (const p of Object.values(r.s.players)) p.off -= 120000;
+    const b = await phone(r, "z", "Zed"); assert.equal(b.st().phase, "lobby");
+  },
+  async "a quick look at another app does not lose your turn on the board"() {
+    const { r, P, alarms } = await room(3, "snakes"); const id = r.s.snakes.order[1], p = P.find((x) => x.id === id), first = P.find((x) => x.id === r.s.snakes.order[0]);
+    await hangUp(r, p); while (r.s.snakes.at === 0) { r.s.snakes.pos[first.id] = 0; await r.webSocketMessage(first.ws, JSON.stringify({ t: "bd", a: "roll" })); }
+    assert.ok(alarms.at(-1) - Date.now() > 20000); await phone(r, id, p.st().players.find((x) => x.id === id).name); assert.ok(alarms.at(-1) - Date.now() > 35000);
+  },
+});
 let bad = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try { await fn(); console.log("ok   ", name); } catch (e) { bad++; console.log("FAIL ", name, "\n     ", e.message); }

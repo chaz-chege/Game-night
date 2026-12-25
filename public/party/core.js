@@ -6,6 +6,9 @@
 //                           data-p="name" data-x="value" call acts.name(value).
 //   every / after / clock   timers that stop by themselves on the next stage()
 //   finish(key, title, points)  shares out points and shows the end screen
+//   keep(key, data)         saves the game on this device. Call it at the start of every turn and after every score.
+//                           Phones throw pages away without warning, so play(data) must be able to carry on from it.
+//   pnow()                  a clock that stops while the page is out of sight. Use it for anything timed.
 const PG = {};
 const PT = (() => { try { return JSON.parse(ls.get("party")) || null; } catch { return null; } })() || { players: [] };
 const ptSave = () => ls.set("party", JSON.stringify(PT));
@@ -19,7 +22,25 @@ let acts = {}, stops = [], ptNow = null, lastKey = "", queued = null, quitAt = 0
 const halt = () => { for (const f of stops.splice(0)) try { f(); } catch {} Snd.stop(); };
 const onStop = (f) => stops.push(f);
 const every = (ms, f) => { const i = setInterval(f, ms); onStop(() => clearInterval(i)); return () => clearInterval(i); };
-const after = (ms, f) => { const i = setTimeout(f, ms); onStop(() => clearTimeout(i)); return () => clearTimeout(i); };
+// ---------- being interrupted ----------
+let gone = 0, goneAt = document.hidden ? performance.now() : 0; const onBack = [];
+const pnow = () => (goneAt || performance.now()) - gone;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) goneAt ||= performance.now();
+  else if (goneAt) { gone += performance.now() - goneAt; goneAt = 0; for (const f of onBack.splice(0)) f(); }
+});
+const keep = (k, d) => ls.set("game", JSON.stringify({ k, d, at: Date.now(), th: theme, opt: PG[k].opt }));
+const drop = () => ls.set("game", "");
+const ptSaved = () => { try { const g = JSON.parse(ls.get("game")); return g && PG[g.k] && Date.now() - g.at < 12 * 3600e3 && pls().length > 1 ? g : null; } catch { return null; } };
+function ptResume() {
+  const g = ptSaved(); if (!g) return ptHome();
+  if (g.th !== theme) setTheme(g.th); PG[g.k].opt = g.opt;
+  stage(g.k, `<div class="heroart wob">${ico(g.k)}</div><div class="bigt">Your game is still here</div><p class="say">Everyone's turns and scores are saved.</p><button class="btn primary big wbtn" data-p="go">Carry on</button><button class="btn ghost" data-p="shelf">Play something else</button>`, {
+    go() { try { PG[g.k].play(g.d); } catch (e) { console.error(e); drop(); ptHome(); toast("That game could not be reopened"); } },
+  });
+}
+const ids = (ps) => ps.map((p) => p.id), folk = (l) => l.map((id) => { const p = byId(id); if (!p) throw new Error("player missing"); return p; });
+const after = (ms, f) => { let off = false; const go = () => { if (off) return; if (document.hidden) onBack.push(go); else f(); }, i = setTimeout(go, ms); onStop(() => { off = true; clearTimeout(i); }); return () => { off = true; clearTimeout(i); }; }
 
 const iconBtns = (quit) => `<button data-p="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><button data-p="${quit[0]}">${quit[1]}</button>`;
 function paint(cls, html, a, keepY) {
@@ -49,8 +70,8 @@ const KEYS = ["q", "p", "z", "m"];
 function padHit(i) { const b = $(`[data-pad="${i}"]`); if (!b) return; b.classList.add("dn"); setTimeout(() => b.classList.remove("dn"), 90); acts.pad(i); }
 const BASE = {
   snd: () => H.snd(),
-  quit() { if (Date.now() - quitAt < 2500) { ptHome(); } else { quitAt = Date.now(); toast("Tap Quit again to leave this game"); } },
-  shelf: () => ptHome(),
+  quit() { if (Date.now() - quitAt < 2500) { drop(); ptHome(); } else { quitAt = Date.now(); toast("Tap Quit again to leave this game"); } },
+  shelf: () => { drop(); ptHome(); },
   out() { halt(); page = "home"; stayAwake(false); render(); },
   open: (k) => ptIntro(k),
 };
@@ -59,10 +80,10 @@ const BASE = {
 const pick1 = {}; // shuffled queues, so nothing repeats until a whole deck has been used
 function deal(key, list) { let q = pick1[key]; if (!q || !q.length) q = pick1[key] = mix(list); return q.pop(); }
 function clock(sec, end, o = {}) {
-  const t0 = performance.now(), bar = $("#tm i"), num = $("#tn"); let said = -1, over = false;
+  const t0 = pnow(), bar = $("#tm i"), num = $("#tn"); let said = -1, over = false;
   every(60, () => {
     if (over) return;
-    const left = Math.max(0, sec - (performance.now() - t0) / 1000), s = Math.ceil(left);
+    const left = Math.max(0, sec - (pnow() - t0) / 1000), s = Math.ceil(left);
     if (bar) bar.style.width = (left / sec) * 100 + "%";
     if (num) num.textContent = s;
     if (s !== said) { said = s; if (s <= (o.hot ?? 5) && s > 0) { Snd.tick(true); $("#tm")?.classList.add("hot"); } else if (o.loud) Snd.tick(); }
@@ -90,13 +111,13 @@ const PEEK = (k) => `<button class="peek">${ico(k)}Hold to look<small>Let go to 
 const faces = (list, act, on = () => false) => `<div class="targets" style="width:100%;max-width:720px">${list.map((p) => `<button class="tg ${on(p) ? "on" : ""}" data-p="${act}" data-x="${p.id}">${pface(p)}${esc(p.n)}</button>`).join("")}</div>`;
 const byId = (id) => pls().find((p) => p.id === id);
 const score2 = (s, now) => `<div class="score2">${[0, 1].map((t) => `<span class="t${t} ${now === t ? "now" : ""}">${tname(t)} ${s[t]}</span>`).join("")}</div>`;
-const turns = () => { const q = [0, 1].map((t) => mix(team(t))), i = [0, 0]; return (t) => q[t][i[t]++ % q[t].length]; }; // everyone gets a go before anyone repeats
+const turns = (v) => { const q = v ? v.q.map(folk) : [0, 1].map((t) => mix(team(t))), i = v ? [...v.i] : [0, 0], next = (t) => q[t][i[t]++ % q[t].length]; next.at = () => ({ q: q.map(ids), i: [...i] }); return next; }; // everyone gets a go before anyone repeats
 
 // ---------- finishing a game ----------
 // points: { playerId: n }. rows: optional [player, text] lines to show.
 function finish(k, title, points, rows) {
   for (const [id, n] of Object.entries(points)) { const p = byId(id); if (p) p.s = (p.s || 0) + n; }
-  ptSave(); lastKey = k;
+  ptSave(); drop(); lastKey = k;
   const win = Object.entries(points).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id, n]) => [byId(id), n]).filter((x) => x[0]);
   stage(k, `<div class="trophy">${ico("cup")}</div><div class="bigt">${esc(title)}</div>
   ${rows ? `<div class="plist">${rows.map(([p, t]) => chipP(p, `<em>${t}</em>`)).join("")}</div>` : win.length ? `<div class="plist dance">${win.map(([p, n]) => chipP(p, `<em>+${n}</em>`)).join("")}</div>` : ""}

@@ -2,7 +2,8 @@ const app = $("#app");
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newCode = () => Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join("");
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "p" + Math.random().toString(36).slice(2) + Date.now().toString(36));
-const pid = ls.get("pid") || (() => { const v = uid(); ls.set("pid", v); return v; })();
+let pid = ls.get("pid") || (() => { const v = uid(); ls.set("pid", v); return v; })();
+let inLine = null; // set while this phone waits for the next game to start
 let name = ls.get("name") || "", code = null, create = false, ws = null, S = null, P = {}, page = "home", tries = 0, timer = null, hb = null, live = false, lock = false, lastMsg = 0, tv = false, want = null; // tv: this device is the big screen. want: the game somebody tapped before a room existed
 
 const send = (o) => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
@@ -27,13 +28,15 @@ function connect() {
     if (e.data === "pong") return;
     const m = JSON.parse(e.data);
     if (m.t === "state") {
-      lock = false; create = false; P = S || {}; S = m;
+      lock = false; create = false; inLine = null; P = S || {}; S = m;
       if (m.note && m.note !== P.note) toast(m.note);
       if (S.theme !== theme) setTheme(S.theme); // everyone sees the host's occasion
       if (want && S.phase === "lobby" && (tv || S.host === pid)) { const g = want; want = null; if (g !== S.game) send({ t: "pick", game: g }); }
       cheer(P, S); tvTell(P, S);
       render();
-    } else if (m.t === "joy") brJoy(m);
+    } else if (m.t === "wait") { inLine = m; S = null; P = {}; create = false; if (m.theme !== theme) setTheme(m.theme); render(); }
+    else if (m.t === "seat") { pid = m.pid; ls.set("pid", pid); } // the room knew this name, so this phone takes its old place back
+    else if (m.t === "joy") brJoy(m);
     else if (m.t === "react") {
       floatUp(m.e, S?.players.find((p) => p.id === m.from)?.name || ""); Snd.pop();
     } else if (m.t === "err") {
@@ -49,7 +52,7 @@ function enter(c, cr, big = false) { tv = big; ls.set("tv", big ? "1" : ""); cod
 function leave() {
   live = false; clearTimeout(timer); clearInterval(hb);
   if (ws) { ws.onclose = null; try { ws.close(); } catch {} }
-  ws = null; S = null; P = {}; code = null; page = "home"; tv = false; want = null; ls.set("room", ""); ls.set("tv", ""); window.speechSynthesis?.cancel(); stayAwake(false); clearInterval(fuse); fuse = 0;
+  ws = null; S = null; P = {}; inLine = null; code = null; page = "home"; tv = false; want = null; ls.set("room", ""); ls.set("tv", ""); window.speechSynthesis?.cancel(); stayAwake(false); clearInterval(fuse); fuse = 0;
   history.replaceState(null, "", location.pathname); render();
 }
 // Phones suspend background tabs. When the player returns, check the socket is really alive.
@@ -176,6 +179,7 @@ function render() {
 }
 function renderCore() {
   if (!live) return PAGES[page]();
+  if (!S && inLine) return (app.innerHTML = `${bar()}<main class="mid"><div class="heroart wob">${ico(inLine.game)}</div><h2>You are in for the next game</h2><p class="say">${esc(GAMES[inLine.game]?.[0] || "A game")} is on right now. Stay here and you will join as soon as it ends.</p><p class="hint">Playing: ${esc(inLine.names.join(", "))}</p></main>`);
   if (!S) return (app.innerHTML = `${bar()}<main class="mid"><p class="hint">Joining room ${esc(code)}…</p></main>`);
   if (tv) return tvRender();
   if (S.phase === "lobby") return lobby();
@@ -187,7 +191,7 @@ const VIEWS = { mind: [() => game(), () => end()], mlt: [() => mltView(), () => 
 const playView = () => VIEWS[S.game][S.phase === "over" ? 1 : 0]();
 
 const H = {
-  one() { page = "party"; stayAwake(true); ptHome(); },
+  one() { page = "party"; stayAwake(true); ptSaved() ? ptResume() : ptHome(); },
   many() { page = "phones"; render(); },
   tvon() { page = "tv"; render(); },
   tvmk() { stayAwake(true); enter(newCode(), true, true); },
@@ -239,7 +243,8 @@ function boot() {
   const saved = ls.get("room"), hash = location.hash.slice(1).toUpperCase();
   setTheme(theme);
   if (hash) page = "phones";
-  if (saved && (name || ls.get("tv")) && (!hash || hash === saved)) enter(saved, false, !!ls.get("tv")); else render();
+  if (saved && (name || ls.get("tv")) && (!hash || hash === saved)) enter(saved, false, !!ls.get("tv"));
+  else { if (!hash && ptSaved()) { page = "party"; ptNow = ptResume; stayAwake(true); } render(); }
 }
 // Keep one-device games working when the signal drops halfway through the party.
 if ("serviceWorker" in navigator && location.protocol === "https:" && parent === window) navigator.serviceWorker.register("/sw.js").catch(() => {});

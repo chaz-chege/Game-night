@@ -53,7 +53,7 @@ To use your own domain, add this to `wrangler.jsonc` and deploy again:
 | Point! | 3+ | Who is most likely to...? Three, two, one, point. |
 | Secret Santa / Gift Swap | 3+ | Not at birthdays. A private name draw. The names are forgotten afterwards. |
 
-Points carry across games. "Crown the champion" runs the podium. Players and scores stay in that browser. The cheer meter only measures loudness: nothing is recorded or sent.
+Points carry across games. "Crown the champion" runs the podium. Players and scores stay in that browser. A game that gets interrupted is saved there too, for 12 hours, and Pamoja offers to carry on with it. In phone rooms, anyone who drops out gets the same seat and score back when they rejoin with the same name. The cheer meter only measures loudness: nothing is recorded or sent.
 
 ## Phone games
 
