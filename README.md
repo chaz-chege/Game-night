@@ -3,7 +3,7 @@
 Loud, silly party games for the whole family: Christmas, New Year, birthdays, or no reason at all. There are three ways to play.
 
 - **One device**: a phone, tablet or laptop that gets passed around or sits in the middle. Nobody else needs a phone, and it needs no server or signal once the page has loaded over HTTPS.
-- **Everyone's phone**: 2 to 12 phones join a room with a 4 letter code.
+- **Everyone's phone**: 2 to 12 phones join a room. The room screen shows a QR code to scan, an Invite button that opens the phone's share menu, and a 4 letter code to type.
 - **Phones and a big screen**: open Pamoja on a tablet, laptop or TV and choose "Phones and a big screen". It shows a QR code, phones scan it, and then the board, scores and action are on the big screen while secrets and controls stay on the phones. A screen can also join a room that is already open.
 
 Cloudflare Worker, one Durable Object per room, plain HTML client, no build step.

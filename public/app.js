@@ -124,8 +124,8 @@ const seasonGames = () => Object.keys(GAMES).filter(inSeason);
 const gamePicker = (can) => { const ks = seasonGames(), order = S.screen ? [...ks.filter((k) => BIG[k]), ...ks.filter((k) => !BIG[k])] : ks; return `<div class="picker">${order.map((k) => { const off = BIG[k] === 2 && !S.screen; return `<button class="opt ${S.game === k ? "on" : ""}" style="--gc:${GC[k]}" data-g="${k}" ${can && !off ? "" : "disabled"}>${ico(k)}<span><b>${GAMES[k][0]}</b><small>${off ? "Needs a big screen" : GAMES[k][2] + "+ players"}</small></span>${NEWG.includes(k) ? '<em class="new">New</em>' : ""}</button>`; }).join("")}</div>`; };
 function lobby() {
   const host = S.host === pid, link = location.origin + "/#" + code, g = GAMES[S.game], r = RULES[S.game], few = S.players.length < g[2], dark = BIG[S.game] === 2 && !S.screen;
-  app.innerHTML = `${bar()}<main>${S.screen ? '<p class="hint"><b>You are connected to the big screen.</b> Look up!</p>' : `<p class="lbl" style="text-align:center">Room code. Friends type this to join.</p><div class="code">${[...code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>
-  <div class="row"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Join my Pamoja game: " + link)}">Invite on WhatsApp</a><button class="btn" id="cp">Copy link</button></div>`}
+  app.innerHTML = `${bar()}<main>${S.screen ? '<p class="hint"><b>You are connected to the big screen.</b> Look up!</p>' : `<section class="inv">${qrSvg(link)}<p class="lbl">Friends scan this to join, or type the code</p><div class="code">${[...code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>
+  <div class="row">${navigator.share ? '<button class="btn wa" id="iv">Invite friends</button>' : `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Join my Pamoja game: " + link)}">Invite on WhatsApp</a>`}<button class="btn" id="cp">Copy link</button></div>${isLocal() ? '<p class="warnb">This address only works on this computer, so other phones cannot join from it.</p>' : ""}</section>`}
   <div class="plist">${S.players.map(pl).join("")}</div>
   ${host ? `<button class="btn primary big" id="st" ${few || dark ? "disabled" : ""}>${dark ? "Open a big screen first" : few ? esc(g[0]) + " needs " + g[2] + " players" : "Play " + esc(g[0])}</button>` : `<p class="wait">The host is picking a game</p>`}
   ${host ? themeChips() : ""}${gamePicker(host)}
@@ -199,7 +199,9 @@ const H = {
   jn() { if (!getName()) return; const c = $("#cd").value.trim().toUpperCase(); if (c.length !== 4) return toast("Room codes have 4 characters"); enter(c, false); },
   lv() { send({ t: "leave" }); leave(); },
   st() { send({ t: "start" }); },
-  cp() { navigator.clipboard?.writeText(location.origin + "/#" + code).then(() => toast("Link copied"), () => toast("Room code: " + code)); },
+  // Opens the phone's own share menu. Closing it without sharing is not an error.
+  iv() { const url = location.origin + "/#" + code; navigator.share({ title: "Pamoja", text: "Join my Pamoja game", url }).catch((e) => { if (e.name !== "AbortError") H.cp(); }); },
+  cp() { if (!navigator.clipboard) return toast("Room code: " + code); navigator.clipboard.writeText(location.origin + "/#" + code).then(() => toast("Link copied"), () => toast("Room code: " + code)); },
   pl() { if (lock) return; lock = true; buzz(15); send({ t: "play" }); },
   nx() { send({ t: "next" }); },
   ag() { send({ t: "again" }); },

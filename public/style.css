@@ -308,3 +308,4 @@ body.tv #app{width:min(100%,1560px);padding-inline:clamp(16px,3vw,44px)}
 @media(max-width:620px){.phone .srow,.pucky .srow,.stage:not(.tv) .srow{flex-wrap:wrap}.stage:not(.tv) .srow .sb{order:3;width:100%}.stage:not(.tv) .sb button{flex:1}}
 .tvl .code span{animation:none}
 canvas.ink#pad{width:min(100%,42dvh)}.phone .inks{gap:7px}.phone .inks button{width:40px;height:40px}.phone .inks #ddundo{color:var(--ink);border:0;padding:8px 12px;height:40px}
+.inv{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.inv .qr{width:min(56vw,28dvh,220px);min-width:160px}.inv .row{width:100%}.inv .code{gap:8px}.inv .code span{width:48px;height:56px;border-radius:14px;font-size:34px}
