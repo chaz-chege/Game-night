@@ -11,7 +11,7 @@ const unique = (files, side) => {
   }
 };
 // Both file lists come from the code itself, so adding a game never means editing this script.
-const srv = ["public/games/boards.js", "src/games/util.js", "src/games/themed.js", ...[...rd("src/worker.js").matchAll(/from "\.\/(games\/\w+\.js)"/g)].map((m) => "src/" + m[1]), "src/worker.js"];
+const srv = ["public/games/bank.js", "public/games/boards.js", "src/games/util.js", "src/games/themed.js", ...[...rd("src/worker.js").matchAll(/from "\.\/(games\/\w+\.js)"/g)].map((m) => "src/" + m[1]), "src/worker.js"];
 let client = rd("public/index.html");
 const cli = [...client.matchAll(/<script src="\/([^"]+)"><\/script>/g)].map((m) => "public/" + m[1]);
 unique(srv, "Server"); unique(cli, "Client");

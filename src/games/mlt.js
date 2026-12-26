@@ -1,5 +1,5 @@
 // Most Likely To: vote for the person who fits the prompt. Rounds climb three levels and have twists.
-import { shuffle } from "./util.js";
+import { shuffle, fresh } from "./util.js";
 import { themed } from "./themed.js";
 
 const TIERS = [
@@ -15,9 +15,9 @@ const TW = [null, null, null, "rev", null, "x2"]; // round 4 is a reverse round,
 
 export class MostLikelyTo {
   mltStart() {
-    const s = this.s, tot = {}, own = shuffle([...themed(s.theme, "mlt")]);
+    const s = this.s, tot = {}, own = fresh(s, "mlt" + s.theme, [...new Set([...themed(s.theme, "mlt"), ...(s.theme !== "any" && BANK.points[s.theme] || [])])], 3);
     // One prompt per level comes from the occasion, when there is one.
-    const p = TIERS.flatMap((t) => shuffle([...t]).slice(0, 2).map((x, i) => (i === 0 && own.pop()) || x));
+    const p = TIERS.flatMap((t, l) => fresh(s, "mlt" + l, [...new Set([...t, ...BANK.points.all.filter((_, i) => i % 3 === l && !TIERS.flat().includes(BANK.points.all[i]))])], 2).map((x, i) => (i === 0 && own.pop()) || x));
     for (const id of this.ids()) tot[id] = 0;
     s.mlt = { r: 0, prompts: p, votes: {}, res: null, tot, rev: false };
     this.mltRound();

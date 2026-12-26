@@ -4,6 +4,7 @@ PG.mafia = {
   name: "Mafia", line: "Close your eyes. Somebody is lying.", min: 5, pick: [["", "Eyes closed, device narrates"], ["pass", "Pass it round at night"]],
   how: ["Pass the device round once. Each person holds the screen to see their secret role.", "Each night the <b>mafia</b> pick a victim, the <b>doctor</b> protects someone and the <b>detective</b> checks someone.", "Each day everyone argues, then points. Catch every mafia before they match the town in numbers."],
   play(v) {
+    if (v?.at === "deal" && folk(v.ps).some((p) => p.away)) { if (pls().length < 5) return ptIntro("mafia"); v = null; toast("Somebody stepped out, so the roles are dealt again"); }
     const ps = v ? folk(v.ps) : mix(pls()), nm = ps.length >= 10 ? 3 : ps.length >= 6 ? 2 : 1, role = v?.role || {}, voice = PG.mafia.opt !== "pass"; let alive = v ? folk(v.alive) : mix(ps), rnd = v?.rnd || 0;
     // at = where to carry on from: deal, night, pass, dawn, day or out
     const mem = (at, more) => keep("mafia", { ps: ids(ps), role, alive: ids(alive), rnd, order: ids(order), i, at, ...more }), pack = (got) => ({ kill: got.kill?.id, save: got.save?.id }), unpack = (g) => ({ kill: g.kill ? byId(g.kill) : null, save: g.save ? byId(g.save) : null });
@@ -69,6 +70,10 @@ PG.mafia = {
       stage("mafia", `<div class="wob">${pface(p, "xl")}</div><div class="bigt">${esc(p.n)} was...</div>`); Snd.roll(2.2);
       after(2500, () => { alive = alive.filter((x) => x !== p); const bad = is(p, "mafia"); stage("mafia", `${badge(role[p.id])}<div class="huge">${bad ? "MAFIA!" : MFR[role[p.id]][0]}</div><p class="say">${bad ? "Got one!" : "Oh dear. An innocent person."}</p><button class="btn primary big wbtn" data-p="go">Carry on</button>`, { go: () => check(night) }, { color: bad ? "#14754B" : "#8E1829" }); bad ? (Snd.ding(), Pop.burst(100)) : Snd.no(); });
     };
+    if (v && v.at !== "deal" && alive.some((p) => p.away)) { // stepping out means leaving town for the rest of this game
+      alive = here(alive); const next = { day, dawn: day, night, out: night, pass: () => { rnd--; night(); } }[v.at];
+      return check(v.at === "out" && !byId(v.p).away ? () => out(byId(v.p)) : next);
+    }
     ({ night, day, pass: () => pass(unpack(v.got), v), dawn: () => dawn(unpack(v.got)), out: () => out(byId(v.p)) }[v?.at] || deal1)();
   },
 };

@@ -32,6 +32,10 @@ To use your own domain, add this to `wrangler.jsonc` and deploy again:
 | Forehead Frenzy | 4+, teams | Phone on your forehead, your team yells clues. Tilt down for yes, up to skip. |
 | Triple Trouble | 4+, teams | The same words three times: describe them, then one word only, then silent acting. |
 | Pass the Bomb | 3+ | Answer the topic, pass the device, don't be holding it when it blows. |
+| Panic Button | 2+ | Tap, swipe, hold, don't touch. Orders come faster every round. One mistake and you are out. |
+| Letter Lock | 2+ | Answer the topic, lock its first letter, beat a shrinking clock. |
+| Cut the Wire | 2+ | One wire is live. Eight seconds to cut a safe one. |
+| Hot Seat | 2+ | 40 seconds of questions without saying yes or no. |
 | Five Seconds | 2+ | Name three yellow things. Now. |
 | Buzzer Battle | 2+, teams | Two giant buzzers and a question. A wrong answer gives the point away. |
 | Freeze! | 2+ | Dance to the music, freeze when it stops. Last dancer wins. |
@@ -53,7 +57,7 @@ To use your own domain, add this to `wrangler.jsonc` and deploy again:
 | Point! | 3+ | Who is most likely to...? Three, two, one, point. |
 | Secret Santa / Gift Swap | 3+ | Not at birthdays. A private name draw. The names are forgotten afterwards. |
 
-Points carry across games. "Crown the champion" runs the podium. Players and scores stay in that browser. A game that gets interrupted is saved there too, for 12 hours, and Pamoja offers to carry on with it. In phone rooms, anyone who drops out gets the same seat and score back when they rejoin with the same name. The cheer meter only measures loudness: nothing is recorded or sent.
+Points carry across games. Anyone who steps out for a while taps their name: games skip them, and their points wait until they tap it again. "Finish the night" runs the podium, writes the champion down and puts everyone back to zero. If nobody finishes it, Pamoja asks about starting a new night after five hours without a game, and a phone room does it by itself after six. Players and scores stay in that browser. A game that gets interrupted is saved there too, for 12 hours, and Pamoja offers to carry on with it. In phone rooms, anyone who drops out gets the same seat and score back when they rejoin with the same name. The cheer meter only measures loudness: nothing is recorded or sent.
 
 ## Phone games
 
@@ -63,7 +67,7 @@ Every game awards 3, 2 and 1 points to its top three (Silent Cards and Mafia giv
 
 ## Occasions
 
-Christmas, New Year, Birthday and Any day change the scene, music, hats, team names, prompts, and which games there are. The race, the snap, the brawl and the lucky dip change name, art and rules text (`SKIN` in `public/games/skins.js`). Some games only appear at one occasion (`ONLY` in the same file). The app picks one from the date, and a manual choice lasts for the day. In a room, everyone sees the host's. Words live in `public/party/decks.js` (one device) and `src/games/themed.js` (phones).
+Christmas, New Year, Birthday and Any day change the scene, music, hats, team names, prompts, and which games there are. The race, the snap, the brawl and the lucky dip change name, art and rules text (`SKIN` in `public/games/skins.js`). Some games only appear at one occasion (`ONLY` in the same file). The app picks one from the date, and a manual choice lasts for the day. In a room, everyone sees the host's. Words live in `public/games/bank.js` (one device, and some phone games), `src/games/themed.js` and the phone game files. Each device and each room remembers what it has already asked, so nothing comes back until its list has run out. The Christmas snow on the home screen can be swiped, piled up and thrown.
 
 ## Layout
 

@@ -1,13 +1,15 @@
 // Imposter: everyone sees the secret word except one player. From round 3 the imposter gets a similar word instead,
 // and does not know they are the imposter.
-import { shuffle } from "./util.js";
+import { shuffle, fresh } from "./util.js";
 
 const WORDS = {
-  Food: [["ugali", "rice"], ["chapati", "mandazi"], ["pilau", "biryani"], ["samosa", "spring roll"], ["tea", "coffee"], ["nyama choma", "barbecue"]],
-  Places: [["market", "supermarket"], ["school", "university"], ["hospital", "clinic"], ["stadium", "gym"], ["matatu stage", "bus station"], ["shamba", "garden"]],
-  Animals: [["lion", "leopard"], ["goat", "sheep"], ["chicken", "duck"], ["monkey", "baboon"], ["cow", "bull"], ["giraffe", "zebra"]],
-  Jobs: [["teacher", "lecturer"], ["doctor", "nurse"], ["mechanic", "driver"], ["barber", "tailor"], ["farmer", "gardener"], ["pilot", "driver"]],
-  "At home": [["sufuria", "pot"], ["jiko", "cooker"], ["radio", "TV"], ["kettle", "flask"], ["bucket", "basin"], ["blanket", "duvet"]],
+  Food: [["ugali", "rice"], ["chapati", "mandazi"], ["pilau", "biryani"], ["samosa", "spring roll"], ["tea", "coffee"], ["nyama choma", "barbecue"], ["pizza", "burger"], ["orange", "lemon"], ["cake", "bread"], ["honey", "jam"], ["ice cream", "yoghurt"], ["milk", "juice"], ["mango", "pawpaw"], ["beans", "peas"]],
+  Places: [["market", "supermarket"], ["school", "university"], ["hospital", "clinic"], ["stadium", "gym"], ["matatu stage", "bus station"], ["shamba", "garden"], ["beach", "swimming pool"], ["cinema", "theatre"], ["hotel", "restaurant"], ["airport", "train station"], ["church", "mosque"], ["library", "bookshop"], ["zoo", "game park"], ["river", "lake"]],
+  Animals: [["lion", "leopard"], ["goat", "sheep"], ["chicken", "duck"], ["monkey", "baboon"], ["cow", "bull"], ["giraffe", "zebra"], ["crocodile", "lizard"], ["dog", "wolf"], ["bee", "wasp"], ["shark", "dolphin"], ["horse", "donkey"], ["frog", "toad"], ["owl", "eagle"], ["mouse", "rat"]],
+  Jobs: [["teacher", "lecturer"], ["doctor", "nurse"], ["mechanic", "driver"], ["barber", "tailor"], ["farmer", "gardener"], ["pilot", "driver"], ["chef", "waiter"], ["police officer", "soldier"], ["singer", "actor"], ["dentist", "surgeon"], ["judge", "lawyer"], ["painter", "photographer"], ["footballer", "referee"], ["magician", "clown"]],
+  "At home": [["sufuria", "pot"], ["jiko", "cooker"], ["radio", "TV"], ["kettle", "flask"], ["bucket", "basin"], ["blanket", "duvet"], ["sofa", "bed"], ["fork", "spoon"], ["mirror", "window"], ["broom", "mop"], ["candle", "torch"], ["fridge", "freezer"], ["towel", "bedsheet"], ["stairs", "ladder"]],
+  "Having fun": [["football", "basketball"], ["swimming", "surfing"], ["wedding", "birthday party"], ["guitar", "violin"], ["chess", "draughts"], ["dancing", "skating"], ["camping", "picnic"], ["concert", "festival"], ["kite", "balloon"], ["swing", "slide"]],
+  "Getting around": [["bicycle", "motorbike"], ["matatu", "taxi"], ["aeroplane", "helicopter"], ["ship", "canoe"], ["train", "tram"], ["lorry", "tractor"], ["scooter", "skateboard"], ["lift", "escalator"]],
 };
 const LEVELS = ["Level 1: Blank", "Level 1: Blank", "Level 2: Twins", "Level 2: Twins", "Level 2: Twins"];
 
@@ -21,8 +23,8 @@ export class Imposter {
   }
   impRound() {
     const s = this.s, m = s.imp, cats = Object.keys(WORDS);
-    m.cat = cats[Math.floor(Math.random() * cats.length)];
-    const [word, twin] = shuffle([...WORDS[m.cat]])[0];
+    m.cat = fresh(s, "impcat", cats, 1)[0]; // the topic changes every round too
+    const [word, twin] = fresh(s, "imp" + m.cat, WORDS[m.cat], 1)[0];
     m.word = word; m.twin = m.r >= 2 ? twin : null;
     m.who = m.queue[m.r % m.queue.length];
     m.order = shuffle(this.ids());

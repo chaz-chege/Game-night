@@ -2,9 +2,9 @@
 
 PG.bomb = {
   name: "Pass the Bomb", line: "Answer, pass, panic.", min: 3,
-  how: ["Sit in a circle. The bomb gives you a topic, like <b>things that fly</b>.", "Say an answer nobody has said, then shove the device at the next person.", "Holding it when it blows? You are out. Last one left wins."],
+  how: ["Sit in a circle. The bomb gives you a topic, like <b>things that fly</b>.", "Say one answer out loud, then pass to the person on your left. No repeats, and no passing before you answer.", "Holding it when it blows? You are out. Tap your name, and the rest go again. Last one left wins."],
   play(v) {
-    let alive = v ? folk(v.alive) : mix(pls());
+    let alive = v ? here(folk(v.alive)) : mix(pls()); if (v && alive.length < 2) return finish("bomb", `${(alive[0] || pls()[0]).n} survives!`, { [(alive[0] || pls()[0]).id]: 3 });
     const start = (p) => { keep("bomb", { alive: ids(alive), p: p.id }); passTo("bomb", p, alive.length === 2 ? "Final two. No mercy." : `${alive.length} still in. You go first!`, run, "Light the fuse"); };
     const topic = () => nextOf("cat", CATS);
     const run = () => {
@@ -24,7 +24,7 @@ PG.bomb = {
       }, { cls: "blast", color: "#8C1D08" });
       Snd.boom(); buzz([400, 80, 300]); blast();
     };
-    v?.boom ? bang() : start(v ? byId(v.p) : alive[0]);
+    v?.boom ? bang() : start(v && !byId(v.p).away ? byId(v.p) : alive[0]);
   },
 };
 
@@ -32,12 +32,13 @@ PG.freeze = {
   name: "Freeze!", line: "Dance like mad. Then don't move.", min: 2,
   how: ["Prop the device up and turn the volume right up.", "Dance the way it tells you while the music plays.", "When it freezes, you freeze. Anyone who wobbles is out. Last dancer wins."],
   play(v) {
-    let alive = v ? folk(v.alive) : mix(pls()), r = v?.r || 0, lastOut = v ? folk(v.last) : [];
+    let alive = v ? here(folk(v.alive)) : mix(pls()), r = v?.r || 0, lastOut = v ? folk(v.last) : [];
+    if (v && alive.length < 2) return finish("freeze", `${(alive[0] || pls()[0]).n} wins the dance floor`, { [(alive[0] || pls()[0]).id]: 3 });
     const mem = (froze) => keep("freeze", { alive: ids(alive), r, last: ids(lastOut), froze });
     const dance = () => {
-      mem(); r++; stage("freeze", `<p class="say">Round ${r}. ${alive.length} dancing</p><div class="huge pop" id="mv">${any(MOVES)}</div><div class="plist dance" style="gap:18px">${alive.map((p) => pface(p, "l")).join("")}</div>`, {}, { color: any(["#A3248C", "#6B2FC4", "#1A5FD0", "#B51E57", "#0F7049"]) });
+      mem(); r++; stage("freeze", `<p class="say">Round ${r}. ${alive.length} dancing</p><div class="huge pop" id="mv">${deal("move", MOVES)}</div><div class="plist dance" style="gap:18px">${alive.map((p) => pface(p, "l")).join("")}</div>`, {}, { color: any(["#A3248C", "#6B2FC4", "#1A5FD0", "#B51E57", "#0F7049"]) });
       Snd.play(THEMES[theme].tunes[(r - 1) % THEMES[theme].tunes.length], 150 + Math.min(80, r * 13));
-      every(4200, () => { const e = $("#mv"); e.textContent = any(MOVES); e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); document.body.style.setProperty("--gc", any(["#A3248C", "#6B2FC4", "#1A5FD0", "#B51E57", "#0F7049", "#B8480F"])); });
+      every(4200, () => { const e = $("#mv"); e.textContent = deal("move", MOVES); e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); document.body.style.setProperty("--gc", any(["#A3248C", "#6B2FC4", "#1A5FD0", "#B51E57", "#0F7049", "#B8480F"])); });
       after(5000 + Math.random() * 10500, stop);
     };
     const stop = () => {
@@ -61,7 +62,11 @@ PG.freeze = {
 
 // Choose two to four people who will share the screen.
 function racers(k, go, v) {
-  if (v) return go(folk(v.ps));
+  if (v) { // somebody stepped out? the others race on, or choose again if only one is left
+    const k2 = v.ps.map((id, i) => (byId(id)?.away ? -1 : i)).filter((i) => i >= 0);
+    if (k2.length > 1) { for (const f of ["ps", "pos", "s"]) if (v[f]) v[f] = k2.map((i) => v[f][i]); return go(folk(v.ps)); }
+    for (const f of ["pos", "s", "r"]) delete v[f];
+  }
   if (pls().length <= 4) return go(mix(pls()));
   let sel = [];
   const draw = () => stage(k, `<div class="bigt">Who is up?</div><p class="say">Tap two, three or four people. Then put the device flat in the middle.</p>${faces(pls(), "t", (p) => sel.includes(p.id))}<div class="row wbtn"><button class="btn big" data-p="rnd">Random four</button><button class="btn primary big" data-p="go" ${sel.length < 2 ? "disabled" : ""}>Ready</button></div>`, {

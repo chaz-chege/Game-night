@@ -1,10 +1,11 @@
 // Doodle Chain: draw a phrase, the next person guesses the drawing, the next draws that guess, and so on. Then the whole mess is revealed.
-import { shuffle } from "./util.js";
+import { shuffle, fresh } from "./util.js";
 const SCENES = {
-  all: ["A goat riding a motorbike", "A lion at the dentist", "An elephant on a trampoline", "Grandma winning a race", "A chicken teaching maths", "A fish driving a car", "A cat stealing dinner", "A giraffe in a tiny house", "A monkey taking a selfie", "A cow on the moon", "A penguin at the beach", "A dog reading a newspaper", "A snake wearing socks", "A robot doing laundry"],
-  xmas: ["Santa stuck in a chimney", "A reindeer eating cake", "A snowman on a beach", "An elf lifting weights", "Santa on a surfboard", "A Christmas tree running away"],
-  ny: ["A clock falling asleep", "A cat scared of fireworks", "A rocket with a party hat", "Two people hugging a calendar"],
-  bday: ["A cake with legs", "A clown stuck in a balloon", "A dog blowing out candles", "A present that is alive"],
+  all: ["A goat riding a motorbike", "A lion at the dentist", "An elephant on a trampoline", "Grandma winning a race", "A chicken teaching maths", "A fish driving a car", "A cat stealing dinner", "A giraffe in a tiny house", "A monkey taking a selfie", "A cow on the moon", "A penguin at the beach", "A dog reading a newspaper", "A snake wearing socks", "A robot doing laundry", "A hippo in a bathtub", "A giraffe playing basketball", "Two snails racing", "A goat stealing a phone", "A shark brushing its teeth", "A baby driving a bus", "A mosquito with a sword", "A cat as president", "A dinosaur in a supermarket", "A pig on a skateboard", "An alien eating chapati", "A ghost afraid of the dark", "A camel on roller skates", "A pirate in a school",
+    "A crocodile getting a haircut", "A spider knitting a jumper", "A chicken lifting weights", "A tree with legs", "A banana running from a monkey", "A frog king on a throne", "A superhero stuck in traffic", "A teacher riding an ostrich", "A fish walking a dog", "A bee with a trumpet", "A dragon blowing out a match", "An octopus playing the drums", "A mouse chasing a cat", "A house with wheels", "A cloud that is angry", "A wedding on a mountain"],
+  xmas: ["Santa stuck in a chimney", "A reindeer eating cake", "A snowman on a beach", "An elf lifting weights", "Santa on a surfboard", "A Christmas tree running away", "A turkey hiding under the table", "Santa on a boda boda", "A reindeer in sunglasses", "Elves having a dance party", "Santa stuck in traffic"],
+  ny: ["A clock falling asleep", "A cat scared of fireworks", "A rocket with a party hat", "Two people hugging a calendar", "A firework that is shy", "A man running from a gym", "The Moon with a party popper"],
+  bday: ["A cake with legs", "A clown stuck in a balloon", "A dog blowing out candles", "A present that is alive", "Grandpa on a bouncy castle", "A balloon carrying a goat", "A candle that will not go out"],
 };
 const DRAW_MS = 70000, SAY_MS = 40000;
 // Drawings arrive as strokes: [colour, x, y, x, y, ...] on a 200 by 200 grid. Anything odd is dropped.
@@ -14,7 +15,7 @@ export const cleanStrokes = (v) => {
 };
 export class Doodle {
   doodleStart() {
-    const s = this.s, order = shuffle([...this.ids()]), n = order.length, pts = {}, own = shuffle([...(SCENES[s.theme] || [])]).slice(0, Math.ceil(n / 2)), words = shuffle([...own, ...shuffle([...SCENES.all])].slice(0, n));
+    const s = this.s, order = shuffle([...this.ids()]), n = order.length, pts = {}, own = fresh(s, "doodle" + s.theme, s.theme === "any" ? [] : SCENES[s.theme] || [], Math.ceil(n / 2)), words = shuffle([...own, ...fresh(s, "doodle", SCENES.all, n - own.length)]);
     for (const id of order) pts[id] = 0;
     s.doodle = { order, steps: Math.min(6, n - (n % 2)), k: 0, chains: words.map((w) => ({ w, e: [] })), did: {}, show: 0, likes: {}, pts };
     this.doodleStep();

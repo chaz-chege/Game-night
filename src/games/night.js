@@ -20,6 +20,6 @@ export class Night {
     else if (g === "mafia") { for (const id of this.ids()) if ((s.over === "town") === (s.mf.roles[id] !== "mafia")) gain[id] = 2; }
     s.night = s.night || {};
     for (const [id, p] of Object.entries(gain)) s.night[id] = (s.night[id] || 0) + p;
-    s.gain = gain;
+    s.gain = gain; s.nightAt = Date.now();
   }
 }

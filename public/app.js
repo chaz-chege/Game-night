@@ -95,7 +95,7 @@ const themeChips = () => `<div class="themes" role="group" aria-label="What are 
 const roomTile = (k) => `<button class="tile" style="--gc:${GC[k]}" data-want="${k}">${ico(k)}<span><b>${GAMES[k][0]}</b><small>${GAMES[k][2]}+ phones${BIG[k] === 2 ? " and a big screen" : BIG[k] ? ", great with a big screen" : ""}</small></span></button>`;
 function home() {
   const own = Object.keys(PG).filter(special), big = seasonGames().filter((k) => BIG[k]), rest = seasonGames().filter((k) => !BIG[k]), shelf = (t, sub, html) => `<h2 class="sec">${t}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}<div class="shelf">${html}</div>`;
-  app.innerHTML = `<main><div class="hero">${lights()}${scene()}<button class="quietb" id="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><h1 class="logo" aria-label="Pamoja">${[..."Pamoja"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</h1><p class="hi">${THEMES[theme].hi}</p></div>
+  app.innerHTML = `<main><div class="hero">${lights()}${scene()}<button class="quietb" id="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><h1 class="logo" aria-label="Pamoja">${[..."Pamoja"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</h1><p class="hi">${THEMES[theme].hi}</p>${theme === "xmas" && !ls.get("snowed") ? '<p class="snowtip">Tap to throw a snowball. Swipe to blow the snow.</p>' : ""}</div>
   <div class="pad"><div class="doors">
     <button class="door" id="one" style="--c:#D62F45;--c2:#8E1829">${ico("oneup")}<span><b>One device</b>Pass it round or put it in the middle.</span></button>
     <button class="door" id="many" style="--c:#4A3AB8;--c2:#2B2078">${ico("phones")}<span><b>Everyone's phone</b>Join with a code. Secrets, votes and races.</span></button>
@@ -118,7 +118,8 @@ function phones() {
 // One colour per game, used for its tile and to flood the screen while it is on.
 const GC = { mind: "#2350B8", mlt: "#A3248C", mafia: "#352A66", imp: "#54309B", pick: "#B8480F", wwi: "#0F7049", spec: "#6B2FC4", santa: "#B4232F", mem: "#0B6C86", bomb: "#C93A12", clock: "#1F55CF", act: "#B51E57", rush: "#A81F4E", quiz: "#0A6A78",
   guess: "#1A5FD0", rumble: "#7030BF", freeze: "#0A719C", snap: "#16734E", duel: "#AD4707", five: "#0F7049", draw: "#3D48BE",
-  fib: "#8A3B12", clash: "#B51E57", doodle: "#22703A", brawl: "#1E64A8", dip: "#A3248C", hum: "#6B2FC4", chimney: "#243B8C", midnight: "#3B2591", candles: "#B51E57", snakes: "#0F7049", tycoon: "#1A5C8F", tally: "#3A3454", puck: "#8A4A00" };
+  fib: "#8A3B12", clash: "#B51E57", doodle: "#22703A", brawl: "#1E64A8", dip: "#A3248C", hum: "#6B2FC4", chimney: "#243B8C", midnight: "#3B2591", candles: "#B51E57", snakes: "#0F7049", tycoon: "#1A5C8F", tally: "#3A3454", puck: "#8A4A00",
+  panic: "#B4232F", wires: "#243B8C", letters: "#6B2FC4", hot: "#AD4707" };
 Object.defineProperty(GC, "rush", { get: () => skin("rush", 2) }); // the race changes colour with its costume
 const GAMES = { mafia: ["Mafia", "", 5], fib: ["Big Fat Fib", "", 3], clash: ["Punchline", "", 3], doodle: ["Doodle Chain", "", 4], get brawl() { return [skin("brawl"), "", 2]; }, snakes: ["Snakes and Ladders", "", 2], tycoon: ["Mtaa Money", "", 2], get rush() { return [skin("rush"), "", 2]; }, quiz: ["Quick Quiz", "", 2], bomb: ["Bomb Pass", "", 3], imp: ["Imposter", "", 3], mlt: ["Most Likely To", "", 3], act: ["Act It Out", "", 3], mem: ["Pair Up", "", 2], clock: ["Stop the Clock", "", 2], wwi: ["Who Wrote It", "", 3], pick: ["Pick a Side", "", 3], spec: ["Spectrum", "", 3], mind: ["Silent Cards", "", 2], tally: ["Scoreboard", "", 2], get santa() { return [skin("santa"), "", 3]; } };
 // Games that shine with a big screen in the room. 2 means it cannot be played without one.
@@ -147,9 +148,17 @@ app.addEventListener("click", (e) => {
   const d = b.dataset; buzz(10);
   if (d.r) showRules(d.r); else if (d.m !== undefined) memTap(+d.m); else if (d.s !== undefined) send({ t: "vote", to: +d.s }); else if (d.o) send({ t: "opt", v: d.o }); else if (d.g) send({ t: "pick", game: d.g }); else if (d.v) send({ t: "vote", to: d.v }); else if (d.a) send({ t: "act", to: d.a }); else send({ t: "cast", to: d.c });
 });
+// The host finishes the night. Every phone and the big screen see the same podium.
+function crownView() {
+  const rows = S.crown, w = rows.filter((r) => r.s === rows[0].s), host = tv || S.host === pid, key = "cr" + rows.map((r) => r.s).join();
+  if (crownSeen !== key) { crownSeen = key; Snd.fanfare(); Pop.party(); setTimeout(() => Pop.party(), 1500); }
+  app.innerHTML = `${tv ? "" : bar()}<main class="mid"><h2 class="bigt">${esc(joinN(w.map((r) => r.name)))} ${w.length > 1 ? "share the crown!" : "is the champion!"}</h2><div class="pod">${[1, 0, 2].filter((i) => rows[i]).map((i) => `<div>${ava(rows[i].name, rows[i].c, "l")}${esc(rows[i].name)}<small>${rows[i].s} points</small><div class="blk" style="height:${[200, 140, 90][i]}px">${rows.findIndex((r) => r.s === rows[i].s) + 1}</div></div>`).join("")}</div>
+  ${host ? '<button class="btn primary big wbtn" id="fresh">Call it a night</button><p class="hint">Scores go back to zero for next time.</p><button class="btn wbtn" id="uncr">One more game</button>' : '<p class="wait">Thanks for playing!</p>'}</main>`;
+}
+let crownSeen = "";
 const nightHtml = () => {
   const rows = S.players.map((p) => [p, S.night[p.id] || 0, S.gain[p.id] || 0]).sort((a, b) => b[1] - a[1]);
-  return rows.some((r) => r[1]) ? `<div class="night"><p class="lbl">Tonight's standings</p>${rows.map(([p, n, g]) => `<div class="nrow"><i style="background:${COLORS[p.c]}">${initial(p.name)}</i><span>${esc(p.name)}</span>${g ? `<em>+${g}</em>` : ""}<b>${n}</b></div>`).join("")}</div>` : "";
+  return rows.some((r) => r[1]) ? `<div class="night"><p class="lbl">Tonight's standings</p>${rows.map(([p, n, g]) => `<div class="nrow"><i style="background:${COLORS[p.c]}">${initial(p.name)}</i><span>${esc(p.name)}</span>${g ? `<em>+${g}</em>` : ""}<b>${n}</b></div>`).join("")}${S.phase === "lobby" && (tv || S.host === pid) ? '<button class="btn" id="crown" style="width:100%;margin-top:10px">Finish the night</button>' : ""}</div>` : S.phase === "lobby" && S.last ? `<div class="night"><p class="lbl">Last champion</p><div class="nrow"><i>🏆</i><span>${esc(joinN(S.last.win))}</span><b>${S.last.s}</b></div>${tv || S.host === pid ? '<button class="btn" id="oldn" style="width:100%;margin-top:10px">Bring those scores back</button>' : ""}</div>` : "";
 };
 function tvDoor() {
   app.innerHTML = `<header><span class="brand">The big screen</span><button id="bk">Back</button></header><main class="mid"><div class="heroart wob">${ico("screen")}</div><h2>Is this the screen everyone can see?</h2><p class="say">Prop up the tablet, or plug the laptop into the TV. Phones join it and become the controllers.</p><button class="btn primary big wbtn" id="tvmk">${want ? "Open " + esc(GAMES[want][0]) : "Yes, open a room here"}</button>
@@ -171,6 +180,7 @@ function render() {
   scrollTo(0, stay ? y : 0);
   if (!live || !S) return;
   const m = app.querySelector("main"); if (!m) return;
+  if (S.crown) return;
   if (S.phase === "lobby" || S.phase === "over") m.insertAdjacentHTML("beforeend", nightHtml());
   else if (S.tw && S.phase === "play" && !m.querySelector(".tw")) m.querySelector(".hud")?.insertAdjacentHTML("afterend", `<div class="tw">${esc(S.tw)}</div>`);
   if (tv) return; // the big screen shows reactions but does not send them
@@ -181,6 +191,7 @@ function renderCore() {
   if (!live) return PAGES[page]();
   if (!S && inLine) return (app.innerHTML = `${bar()}<main class="mid"><div class="heroart wob">${ico(inLine.game)}</div><h2>You are in for the next game</h2><p class="say">${esc(GAMES[inLine.game]?.[0] || "A game")} is on right now. Stay here and you will join as soon as it ends.</p><p class="hint">Playing: ${esc(inLine.names.join(", "))}</p></main>`);
   if (!S) return (app.innerHTML = `${bar()}<main class="mid"><p class="hint">Joining room ${esc(code)}…</p></main>`);
+  if (S.phase === "lobby" && S.crown) return crownView();
   if (tv) return tvRender();
   if (S.phase === "lobby") return lobby();
   playView();
@@ -191,11 +202,12 @@ const VIEWS = { mind: [() => game(), () => end()], mlt: [() => mltView(), () => 
 const playView = () => VIEWS[S.game][S.phase === "over" ? 1 : 0]();
 
 const H = {
-  one() { page = "party"; stayAwake(true); ptSaved() ? ptResume() : ptHome(); },
+  one() { page = "party"; stayAwake(true); ptOpen(); },
   many() { page = "phones"; render(); },
   tvon() { page = "tv"; render(); },
   tvmk() { stayAwake(true); enter(newCode(), true, true); },
   tvjn() { const c = $("#cd").value.trim().toUpperCase(); if (c.length !== 4) return toast("Room codes have 4 characters"); enter(c, false, true); },
+  crown() { send({ t: "crown" }); }, uncr() { send({ t: "uncrown" }); }, fresh() { send({ t: "fresh" }); }, oldn() { send({ t: "oldnight" }); },
   stopg() { send({ t: "stop!" }); },
   bk() { page = "home"; want = null; history.replaceState(null, "", location.pathname); render(); },
   snd() { const q = Snd.toggle(); document.querySelectorAll("#snd,[data-p=snd]").forEach((b) => (b.textContent = q ? "🔇" : "🔊")); },
@@ -244,7 +256,7 @@ function boot() {
   setTheme(theme);
   if (hash) page = "phones";
   if (saved && (name || ls.get("tv")) && (!hash || hash === saved)) enter(saved, false, !!ls.get("tv"));
-  else { if (!hash && ptSaved()) { page = "party"; ptNow = ptResume; stayAwake(true); } render(); }
+  else { if (!hash && ptSaved()) { page = "party"; ptNow = ptOpen; stayAwake(true); } render(); }
 }
 // Keep one-device games working when the signal drops halfway through the party.
 if ("serviceWorker" in navigator && location.protocol === "https:" && parent === window) navigator.serviceWorker.register("/sw.js").catch(() => {});

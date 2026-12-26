@@ -6,6 +6,7 @@ PG.five = {
   play(v) {
     const q = v ? folk(v.q) : mix(pls()), s = v?.s || Object.fromEntries(q.map((p) => [p.id, 0])), total = q.length * (q.length > 8 ? 2 : 3); let n = v?.n || 0;
     const turn = () => {
+      while (n < total && q[n % q.length].away) n++;
       if (n >= total) { const w = leaders(s); return finish("five", w.length ? `${joinN(w)} ${w.length > 1 ? "think" : "thinks"} fastest` : "Nobody could think at all", places(s)); }
       const p = q[n % q.length]; keep("five", { q: ids(q), s, n });
       stage("five", `<p class="say">Turn ${n + 1} of ${total}</p><div class="wob">${pface(p, "xl")}</div><div class="huge">${esc(p.n)}</div><p class="say">Look up. Deep breath. Somebody else reads it out.</p><button class="btn primary big wbtn" data-p="go">Hit me</button>`, { go: () => read(p, nextOf("three", THREES)) });
@@ -37,7 +38,7 @@ PG.duel = {
   play(v) {
     const rounds = Math.min(6, Math.max(3, Math.ceil(pls().length / 2))), s = v?.s || Object.fromEntries(pls().map((p) => [p.id, 0])); let r = v?.r || 0, line = v ? folk(v.line) : [];
     const mem = () => keep("duel", { s, r, line: ids(line) });
-    const draw2 = () => { while (line.length < 2) line = [...line, ...mix(pls().filter((p) => !line.includes(p)))]; return [line.shift(), line.shift()]; };
+    const draw2 = () => { line = here(line); while (line.length < 2) line = [...line, ...mix(pls().filter((p) => !line.includes(p)))]; return [line.shift(), line.shift()]; };
     const spin = () => {
       if (r >= rounds) { Ear.shut(); const w = leaders(s); return finish("duel", `${joinN(w)} ${w.length > 1 ? "own" : "owns"} the room`, places(s)); }
       mem(); const [a, b] = draw2(), d = nextOf("duel", DUELS); let i = 0, gap = 60;
@@ -50,7 +51,7 @@ PG.duel = {
       stage("duel", `${TM}<div class="bigt">${esc(d[0])}</div><div class="vs dance">${pface(a, "l")}${pface(b, "l")}</div><div class="huge" id="tn"></div><p class="say">${esc(d[1])}</p><button class="btn wbtn" data-p="end">They're done</button>`, { end: () => vote(a, b) });
       clock(d[2], () => { Snd.buzz(0); vote(a, b); });
     };
-    const won = (p) => { s[p.id]++; r++; mem(); stage("duel", `<div class="trophy">${pface(p, "xl")}</div><div class="huge">${esc(p.n)}!</div><button class="btn primary big wbtn" data-p="go">${r >= rounds ? "Final result" : "Next showdown"}</button>`, { go: spin }); Snd.fanfare(); Pop.party(); };
+    const won = (p) => { s[p.id] = (s[p.id] || 0) + 1; r++; mem(); stage("duel", `<div class="trophy">${pface(p, "xl")}</div><div class="huge">${esc(p.n)}!</div><button class="btn primary big wbtn" data-p="go">${r >= rounds ? "Final result" : "Next showdown"}</button>`, { go: spin }); Snd.fanfare(); Pop.party(); };
     const vote = (a, b) => stage("duel", `<div class="bigt">Who won that?</div><div class="vs">${[a, b].map((p, i) => `<button data-p="w" data-x="${i}">${pface(p, "xl")}${esc(p.n)}</button>`).join("")}</div><p class="say">Tap the winner, or let the noise decide.</p><button class="btn primary big wbtn" data-p="mic">Measure the cheering</button>`, {
       w: (i) => won([a, b][i]),
       async mic() { const b1 = $('[data-p="mic"]'); if (await Ear.open()) { if (b1?.isConnected) cheerFor(a, b, []); else Ear.shut(); } else toast("The microphone is not available here. Tap the winner."); },
@@ -73,6 +74,7 @@ PG.imp = {
   name: "Imposter", line: "Everyone knows the word. Except one.", min: 3,
   how: ["Pass the device round. Everyone secretly sees the same word, but one person is the imposter.", "Take turns saying one clue word about it. Not too obvious!", "On three, point at the imposter. If you catch them, they get one guess at the word."],
   play(v) {
+    if (v && !v.out && folk(v.order).some((p) => p.away)) { v = null; if (pls().length < 3) return ptIntro("imp"); toast("Somebody stepped out, so here is a new word"); }
     const x = SPYX[theme], cats = Object.entries(SPY); if (x && Math.random() < 0.5) cats.splice(0, cats.length, x);
     const [cat, words] = v ? [v.cat] : any(cats), word = v?.word || deal("spy" + cat, words), order = v ? folk(v.order) : mix(pls()), bad = v ? byId(v.bad) : any(order); let i = v?.i || 0;
     const mem = (out) => keep("imp", { cat, word, order: ids(order), bad: bad.id, i, out });
@@ -102,7 +104,7 @@ PG.mlt = {
       const t = nextOf("pt", POINTS);
       stage("mlt", `<p class="say">Round ${r + 1} of ${total}. Who is most likely to</p><div class="huge" style="font-size:clamp(42px,11vmin,110px)">${esc(t)}?</div><button class="btn primary big wbtn" data-p="go">Count us down</button><button class="btn ghost" data-p="skip">Different one</button>`, { skip: ask, go: () => count3("mlt", () => tally(t), "POINT!") });
     };
-    const tally = (t) => stage("mlt", `<p class="say">Most likely to ${esc(t)}</p><div class="bigt">Who got the most fingers?</div>${faces(pls(), "t")}`, { t(id) { s[id]++; r++; keep("mlt", { s, r }); const p = byId(id); stage("mlt", `<div class="trophy">${pface(p, "xl")}</div><div class="huge">${esc(p.n)}!</div><p class="say">${any(["No surprises there.", "Defend yourself. You have ten seconds.", "The people have spoken.", "It is always you.", "Guilty as charged."])}</p><button class="btn primary big wbtn" data-p="go">${r >= total ? "Who gets the crown?" : "Next"}</button>`, { go: ask }); Snd.hit(); Pop.burst(80); } });
+    const tally = (t) => stage("mlt", `<p class="say">Most likely to ${esc(t)}</p><div class="bigt">Who got the most fingers?</div>${faces(pls(), "t")}`, { t(id) { s[id] = (s[id] || 0) + 1; r++; keep("mlt", { s, r }); const p = byId(id); stage("mlt", `<div class="trophy">${pface(p, "xl")}</div><div class="huge">${esc(p.n)}!</div><p class="say">${any(["No surprises there.", "Defend yourself. You have ten seconds.", "The people have spoken.", "It is always you.", "Guilty as charged."])}</p><button class="btn primary big wbtn" data-p="go">${r >= total ? "Who gets the crown?" : "Next"}</button>`, { go: ask }); Snd.hit(); Pop.burst(80); } });
     ask();
   },
 };
@@ -115,6 +117,7 @@ PG.santa = {
     const next = () => {
       if (i >= order.length) { ring.length = 0; drop(); stage("santa", `<div class="heroart wob">${ico("santa")}</div><div class="bigt">All drawn. Not a word to anyone.</div><p class="say">The names are gone from this device now.</p><button class="btn primary big wbtn" data-p="shelf">Back to the games</button>`); Snd.fanfare(); Pop.party(); return; }
       keep("santa", { ring: ids(ring), order: ids(order), i }); // needed until the last person has looked, then wiped
+      if (order[i].away && order.slice(i).some((p) => !p.away)) { order.push(order.splice(i, 1)[0]); return next(); } // they can look when they are back
       const p = order[i++], to = ring[(ring.indexOf(p) + 1) % ring.length];
       passTo("santa", p, "Take it somewhere nobody can see.", () => { stage("santa", `<p class="say">${esc(p.n)}, you are buying for</p>${PEEK("santa")}<button class="btn primary big wbtn" id="rdy" data-p="go" disabled>Remembered. Pass it on</button>`, { go: next }); peek(`${pface(to, "l")}${esc(to.n)}<small>Keep it to yourself</small>`, () => ($("#rdy").disabled = false)); });
     };

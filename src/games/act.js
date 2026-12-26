@@ -1,5 +1,5 @@
 // Act It Out: charades with the phone as word dealer and referee. The actor taps who guessed it.
-import { shuffle } from "./util.js";
+import { shuffle, fresh } from "./util.js";
 import { themed } from "./themed.js";
 
 const ACT_WORDS = ["Washing clothes by hand", "Driving a matatu", "Milking a cow", "Dancing at a wedding", "Haggling at the market", "Cooking ugali",
@@ -9,11 +9,13 @@ const ACT_WORDS = ["Washing clothes by hand", "Driving a matatu", "Milking a cow
   "Riding a bicycle", "Swimming", "Planting maize", "Ironing clothes", "Singing in the choir", "Cheering a goal", "Looking for network",
   "Sweeping the compound", "A mechanic fixing a car", "A doctor checking a patient"];
 
+const ACT_ALL = [...new Set([...ACT_WORDS, ...BANK.words.doing, ...BANK.words.animals])];
+
 export class ActItOut {
   actStart() {
     const s = this.s, ids = this.ids(), pts = {};
     for (const id of ids) pts[id] = 0;
-    s.act = { r: 0, n: Math.min(6, ids.length), queue: shuffle([...ids]), words: shuffle([...ACT_WORDS, ...themed(s.theme, "act"), ...themed(s.theme, "act")]).filter((w, i, a) => a.indexOf(w) === i), wi: 0, pts, actor: null, word: null, got: 0, end: 0 };
+    s.act = { r: 0, n: Math.min(6, ids.length), queue: shuffle([...ids]), words: shuffle([...fresh(s, "act", ACT_ALL, 60), ...fresh(s, "act" + s.theme, themed(s.theme, "act"), 6)]), wi: 0, pts, actor: null, word: null, got: 0, end: 0 };
     this.actTurn();
   }
   actNext() { const m = this.s.act; m.word = m.words[m.wi++ % m.words.length]; }

@@ -1,10 +1,4 @@
 // Hum It, the lucky dip, and one special for each occasion.
-const SONGS = { // titles only
-  xmas: ["Jingle Bells", "Silent Night", "Deck the Halls", "We Wish You a Merry Christmas", "Joy to the World", "Away in a Manger", "The First Noel", "Feliz Navidad", "Last Christmas", "All I Want for Christmas Is You", "Rudolph the Red-Nosed Reindeer", "Frosty the Snowman", "Little Drummer Boy", "Let It Snow", "The Twelve Days of Christmas"],
-  ny: ["Auld Lang Syne", "The Final Countdown", "Celebration", "Happy New Year", "Firework", "What a Wonderful World"],
-  bday: ["Happy Birthday to You", "For He's a Jolly Good Fellow", "Macarena", "Hokey Cokey", "Cha Cha Slide", "Birthday"],
-  all: ["Twinkle Twinkle Little Star", "Baby Shark", "Jambo Bwana", "Malaika", "Waka Waka", "Let It Go", "We Will Rock You", "Jerusalema", "Row, Row, Row Your Boat", "Old MacDonald", "Thriller", "Dancing Queen", "The Wheels on the Bus", "Hakuna Matata", "Circle of Life", "Mary Had a Little Lamb", "Happy", "Billie Jean", "The Lion Sleeps Tonight", "Under the Sea", "Shake It Off", "We Are the Champions", "If You're Happy and You Know It", "Three Little Birds", "Mission: Impossible theme"],
-};
 PG.hum = {
   name: "Hum It", line: "No words. Just you and your humming.", min: 4, teams: true,
   how: ["One person peeks at a song and hums it. No words and no actions.", "Their team shouts the title. As many songs as you can in 45 seconds.", "Everyone will be humming it for the rest of the day. Sorry."],
@@ -21,27 +15,27 @@ PG.hum = {
 };
 
 const DIPS = { xmas: ["present", "a lump of coal", "🎁"], ny: ["cracker", "a soggy sparkler", "🧨"], bday: ["balloon", "a whoopee cushion", "🎈"], any: ["chest", "an angry crab", "🧰"] };
-const DARES = {
-  xmas: ["Sing the first line of a carol like an opera star", "Walk like a reindeer to the door and back", "Do your best HO HO HO"], ny: ["Count down from ten like a rocket launch", "Tell us your best moment of the year in five words"], bday: ["Sing Happy Birthday like a robot", "Give the birthday person a royal bow"],
-  all: ["Do ten star jumps", "Speak in a funny accent until your next turn", "Dance for ten seconds with no music", "Compliment everyone in the room", "Balance something on your head until your next turn", "Do your best animal impression", "Tell a joke. It has to get one laugh", "Say the alphabet backwards from G", "Walk like a crab across the room", "Make the person on your left laugh", "Pretend to be a news reader for ten seconds"],
-};
+// Newcomers join the end of the queue with nothing. Anyone away moves to the back, so they still get a go if they return in time.
+const join1 = (v) => { const ps = folk(v.ps); for (const p of pls()) if (!ps.includes(p)) { ps.push(p); if (v.s && v.bag) v.s[p.id] = 0; } return ps; };
+const lastUp = (ps, n) => { for (let k = n; k < ps.length && ps[n].away; k++) ps.push(ps.splice(n, 1)[0]); };
 PG.dip = {
   get name() { return skin("dip"); }, get line() { return skin("dip", 1); }, min: 2,
   get how() { const [w, bad] = DIPS[theme]; return [`Take turns to open one ${w}. Every one hides something.`, "Points, gold, a chance to steal from somebody, or a silly dare worth three points.", `Watch out for ${bad}. It costs you two.`]; },
   play(v) {
-    const [word, bad, emo] = DIPS[theme], ps = v ? folk(v.ps) : mix(pls()), N = Math.min(24, Math.max(12, Math.ceil(ps.length * 2.5))), s = v?.s || Object.fromEntries(ps.map((p) => [p.id, 0])), open = new Set(v?.open); let t = v?.t || 0;
+    const [word, bad, emo] = DIPS[theme], ps = v ? join1(v) : mix(pls()), N = v?.bag.length || Math.min(24, Math.max(12, Math.ceil(ps.length * 2.5))), s = v?.s || Object.fromEntries(ps.map((p) => [p.id, 0])), open = new Set(v?.open); let t = v?.t || 0;
     const kinds = ["gold", "steal", "steal", "dare", "dare", "dare", "bad", "bad", "all", "3", "3", "2"], bag = v?.bag || mix(Array.from({ length: N }, (_, i) => kinds[i] || any(["1", "2", "2", "3", "dare", "steal", "bad"])));
     const cols = ["#F0444F", "#2BB673", "#4DB8FF", "#FFC83D", "#9B7BFF", "#FF85B8"];
     const mem = (now) => keep("dip", { ps: ids(ps), s, open: [...open], t, bag, now }); // now = [player, box] while a box is open but not settled
     const grid = () => {
       mem();
       if (open.size >= N) { const w = leaders(s); return finish("dip", w.length ? `${joinN(w)} ${w.length > 1 ? "get" : "gets"} the best haul` : "Nothing but trouble", places(s)); }
+      while (ps[t % ps.length].away) t++;
       const p = ps[t % ps.length];
       stage("dip", `<div class="turnp">${pface(p, "l")}<b>${esc(p.n)}, pick one</b></div><div class="dips">${bag.map((_, i) => `<button class="dip ${open.has(i) ? "gone" : ""}" style="--c:${cols[(i * 5) % 6]};--i:${i % 7}" data-p="o" data-x="${i}" ${open.has(i) ? "disabled" : ""} aria-label="${word} ${i + 1}">${open.has(i) ? "" : emo}</button>`).join("")}</div><div class="plist">${ps.map((q) => chipP(q, `<em>${s[q.id]}</em>`)).join("")}</div>`, { o: (i) => { open.add(+i); t++; mem([p.id, +i]); stage("dip", `<div class="bigemo wobble">${emo}</div>`); Snd.roll(0.9); after(1000, () => show(p, bag[i])); } });
     };
     const res = (p, big, small, add, good = true) => { if (add) s[p.id] = Math.max(0, s[p.id] + add); mem(); stage("dip", `${pface(p, "l")}<div class="huge">${big}</div><p class="say">${small}</p><button class="btn primary big wbtn" data-p="go">Next</button>`, { go: grid }, good ? {} : { color: "#3A3454" }); good ? (Snd.ding(), Pop.burst(80)) : Snd.no(); };
     const show = (p, k) => {
-      const rich = ps.filter((q) => q !== p && s[q.id] > 0);
+      const rich = ps.filter((q) => q !== p && !q.away && s[q.id] > 0);
       if (k === "bad") return res(p, "Oh no!", `It is ${bad}. Two points gone.`, -2, false);
       if (k === "all") { ps.forEach((q) => s[q.id]++); return res(p, "Share it out!", "One point for everybody.", 0); }
       if (k === "gold") { Pop.party(); return res(p, "GOLD! +5", "Best one in the pile.", 5); }
@@ -58,8 +52,8 @@ PG.chimney = {
   name: "Down the Chimney", line: "Drop the presents. Hit the chimneys.", min: 2,
   how: ["The sleigh flies back and forth by itself. Tap anywhere to drop a present.", "Every chimney scores. A smoking one scores double. A miss costs you one.", "Twenty seconds each, then pass it on."],
   play(v) {
-    const ps = v ? folk(v.ps) : mix(pls()), s = v?.s || Object.fromEntries(ps.map((p) => [p.id, 0])); let n = v?.n || 0;
-    const mem = () => keep("chimney", { ps: ids(ps), s, n }), turn = () => { mem(); if (n >= ps.length) { const w = leaders(s); return finish("chimney", w.length ? `${joinN(w)} saved Christmas` : "Santa is not impressed", places(s), [...ps].sort((a, b) => s[b.id] - s[a.id]).map((p) => [p, s[p.id]])); } const p = ps[n]; passTo("chimney", p, "Twenty seconds. Tap to drop.", () => count3("chimney", () => fly(p))); };
+    const ps = v ? join1(v) : mix(pls()), s = v?.s || Object.fromEntries(ps.map((p) => [p.id, 0])); let n = v?.n || 0;
+    const mem = () => keep("chimney", { ps: ids(ps), s, n }), turn = () => { lastUp(ps, n); mem(); if (n >= ps.length || ps[n].away) { const w = leaders(s); return finish("chimney", w.length ? `${joinN(w)} saved Christmas` : "Santa is not impressed", places(s), [...ps].sort((a, b) => (s[b.id] || 0) - (s[a.id] || 0)).map((p) => [p, s[p.id] || 0])); } const p = ps[n]; passTo("chimney", p, "Twenty seconds. Tap to drop.", () => count3("chimney", () => fly(p))); };
     const fly = (p) => {
       stage("chimney", `${TM}<canvas class="game" width="900" height="1100"></canvas>`, {}, { raw: true }); const c = $("canvas.game"), W = 900; let H1 = 1100, dead = false, last = performance.now(), t = 0, pts = 0, cd = 0, drops = [], pop = [];
       const b = c.getBoundingClientRect(); H1 = c.height = Math.max(500, Math.min(1500, Math.round((W * b.height) / b.width))); onStop(() => (dead = true));
@@ -110,9 +104,9 @@ PG.candles = {
   name: "Big Blow", line: "Blow at the screen. Beware trick candles.", min: 2,
   how: ["Hold the device in front of your face and blow at the candles.", "They go out if you blow hard. The trick ones light themselves again.", "Fastest to a dark cake wins. No microphone? Tap the candles instead."],
   async play(v) {
-    const ps = v ? folk(v.ps) : mix(pls()), s = v?.s || {}; let n = v?.n || 0; const mem = () => keep("candles", { ps: ids(ps), s, n }); stage("candles", '<div class="bigt">Getting the cake ready...</div>'); const mark = $(".bigt"), mic = await Ear.open(); if (!mark.isConnected) return Ear.shut();
+    const ps = v ? join1(v) : mix(pls()), s = v?.s || {}; let n = v?.n || 0; const mem = () => keep("candles", { ps: ids(ps), s, n }); stage("candles", '<div class="bigt">Getting the cake ready...</div>'); const mark = $(".bigt"), mic = await Ear.open(); if (!mark.isConnected) return Ear.shut();
     const turn = () => {
-      mem(); if (n >= ps.length) { Ear.shut(); const best = [...ps].sort((a, b) => s[a.id] - s[b.id]), sc = Object.fromEntries(best.map((p) => [p.id, 100 - s[p.id]])); return finish("candles", `${best[0].n} has mighty lungs`, places(sc), best.map((p) => [p, s[p.id].toFixed(1) + "s"])); }
+      lastUp(ps, n); mem(); if (n >= ps.length || ps[n].away) { Ear.shut(); const best = ps.filter((p) => p.id in s).sort((a, b) => s[a.id] - s[b.id]), sc = Object.fromEntries(best.map((p) => [p.id, 100 - s[p.id]])); return finish("candles", `${best[0].n} has mighty lungs`, places(sc), best.map((p) => [p, s[p.id].toFixed(1) + "s"])); }
       passTo("candles", ps[n], mic ? "Big breath in..." : "No microphone, so tap the candles out!", () => count3("candles", () => blow(ps[n]), "BLOW!"));
     };
     const blow = (p) => {

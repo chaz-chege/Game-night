@@ -18,7 +18,7 @@ globalThis.Boards = (() => {
       if (to === 64) s.win = id; else if (!again) s.at = (s.at + 1) % s.order.length;
       return true;
     },
-    auto: () => ({ a: "roll" }),
+    auto: () => ({ a: "roll" }), pass: (s) => { s.at = (s.at + 1) % s.order.length; }, // whoever is up has stepped out
     over: (s) => !!s.win,
     score: (s) => ({ ...s.pos }),
   };
@@ -92,7 +92,7 @@ globalThis.Boards = (() => {
       }
       return false;
     },
-    auto: (s) => ({ a: s.stage === "roll" ? "roll" : "no" }),
+    auto: (s) => ({ a: s.stage === "roll" ? "roll" : "no" }), pass: (s) => tycoon.next(s),
     over: (s) => s.done,
     score: (s) => Object.fromEntries(s.order.map((p) => [p, s.out[p] ? 0 : wealth(s, p)])),
   };

@@ -24,6 +24,7 @@ const MAX = 12;
 const MIN = { mind: 2, mlt: 3, mafia: 5, imp: 3, pick: 3, wwi: 3, spec: 3, santa: 3, mem: 2, bomb: 3, clock: 2, act: 3, rush: 2, quiz: 2, fib: 3, clash: 3, doodle: 4, brawl: 2, snakes: 2, tycoon: 2, tally: 2 };
 const OCCASIONS = ["xmas", "ny", "bday", "any"];
 const REACTIONS = 6;
+const NIGHT = 6 * 3600e3; // scores older than this belong to another evening
 const GRACE = 60000; // somebody who looked at another app for less than this still gets dealt into the next game
 const clean = (s, n) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, n);
 
@@ -71,7 +72,7 @@ export class Room extends DurableObject {
       players: Object.entries(s.players).map(([id, p]) => ({ id, name: p.name, c: p.c, on: p.on, n: p.hand.length })),
       note: s.note || null, lv: s.lv || null, tw: s.tw || null, theme: s.theme || "any",
       mode: s.mode || "family",
-      night: s.night || {}, gain: s.phase === "over" ? s.gain || {} : {},
+      night: s.night || {}, gain: s.phase === "over" ? s.gain || {} : {}, crown: s.crown || null, last: s.last ? { win: s.last.win, s: s.last.s } : null,
       ...this.gview(pid),
       hand: s.players[pid]?.hand || [], // only your own hand is ever sent to you
     };
@@ -91,6 +92,15 @@ export class Room extends DurableObject {
     const s = this.s;
     for (const [id, p] of Object.entries(s.players)) if (!p.on && (p.left || Date.now() - (p.off || 0) > GRACE)) { (s.past ||= {})[id] = { name: p.name, c: p.c }; delete s.players[id]; }
   }
+
+  // Puts tonight's scores away and starts from zero. The last night is kept so the host can bring it back.
+  closeNight() {
+    const s = this.s, rows = this.standings(); if (rows.length) s.last = { win: rows.filter((r) => r.s === rows[0].s).map((r) => r.name), s: rows[0].s, night: s.night };
+    s.night = {}; s.gain = {}; s.nightAt = 0; s.crown = null;
+  }
+  standings() { const s = this.s; return Object.entries(s.night || {}).filter(([id, n]) => n > 0 && (s.players[id] || s.past?.[id])).map(([id, n]) => { const p = s.players[id] || s.past[id]; return { name: p.name, c: p.c, s: n }; }).sort((a, b) => b.s - a.s); }
+  // Called whenever somebody arrives. A room opened again tomorrow should not carry yesterday's scores.
+  newDay() { const s = this.s; if (!s?.nightAt || Date.now() - s.nightAt < NIGHT) return; if (s.phase === "over") this.toLobby(); this.closeNight(); }
 
   toLobby() { const s = this.s; s.phase = "lobby"; s.over = null; s.top = null; s.log = []; s.reveal = null; s.sweepAt = null; for (const p of Object.values(s.players)) p.hand = []; s.held = false; }
 
@@ -126,7 +136,7 @@ export class Room extends DurableObject {
   async joinScreen(ws, m) {
     if (!this.s) { if (!m.create) return this.err(ws, "none", "No room with that code"); this.s = this.newRoom(m, null); }
     else if (m.create && (this.ids().length || this.screens().length)) return this.err(ws, "taken", "Code already in use");
-    ws.serializeAttachment({ screen: true });
+    this.newDay(); ws.serializeAttachment({ screen: true });
     if (this.s.game === "brawl" && this.s.phase === "play") this.alarmIn = 95000; // a reopened screen starts the round again, so give it a full round
     await this.flush();
   }
@@ -141,6 +151,7 @@ export class Room extends DurableObject {
     } else if (m.create && !s.players[pid] && (this.ids().length || this.screens().length)) {
       return this.err(ws, "taken", "Code already in use");
     }
+    this.newDay();
     const ps = s.players;
     // Same name, different browser: a link opened inside WhatsApp does not share storage with the phone's own browser.
     if (!ps[pid] && !s.past?.[pid] && name !== "Player") {
@@ -168,7 +179,7 @@ export class Room extends DurableObject {
     const a = ws.deserializeAttachment(), s = this.s;
     if (a?.screen && m.t === "result" && s?.game === "brawl") { this.brawlResult(m.order); return this.flush(); }
     // The screen can do what the host can do, and nothing that belongs to one player.
-    const pid = a?.screen ? (["pick", "opt", "theme", "start", "stop!", "again", "next", "nextc", "go", "done", "redraw"].includes(m.t) ? s?.host : null) : a?.pid;
+    const pid = a?.screen ? (["pick", "opt", "theme", "start", "stop!", "again", "next", "nextc", "go", "done", "redraw", "crown", "uncrown", "fresh", "oldnight"].includes(m.t) ? s?.host : null) : a?.pid;
     const me = pid && s?.players[pid];
     if (!me) { if (a?.screen && s && ["theme", "pick", "opt"].includes(m.t)) { this.ext(m, s.host); return this.flush(); } return; }
     if (m.t === "joy") { // joystick movement goes straight to the screen and is never stored
@@ -187,7 +198,7 @@ export class Room extends DurableObject {
       s.phase = "lobby"; s.over = null; s.top = null; s.log = []; s.reveal = null;
       for (const p of Object.values(s.players)) p.hand = [];
     } else if (m.t === "leave") {
-      if (s.phase === "lobby") delete s.players[pid]; else { me.on = false; me.left = true; me.off = Date.now(); }
+      if (s.phase === "lobby") { (s.past ||= {})[pid] = { name: me.name, c: me.c }; delete s.players[pid]; } else { me.on = false; me.left = true; me.off = Date.now(); }
       if (s.owner === pid) s.owner = null; // leaving on purpose hands the room over for good
       ws.serializeAttachment({});
     } else return;
@@ -242,6 +253,13 @@ export class Room extends DurableObject {
     if (m.t === "pick" && pid === s.host && s.phase === "lobby" && MIN[m.game]) { s.game = m.game; return true; }
     if (m.t === "opt" && pid === s.host && s.phase === "lobby" && ["fun", "family", "spicy"].includes(m.v)) { s.mode = m.v; return true; }
     if (m.t === "theme" && pid === s.host && s.phase === "lobby" && OCCASIONS.includes(m.v)) { s.theme = m.v; if (m.v === "bday" && s.game === "santa") s.game = "rush"; return true; } // nobody runs a gift draw at a birthday
+    if (pid === s.host && s.phase === "lobby") {
+      if (m.t === "crown") { const rows = this.standings(); if (rows.length) s.crown = rows.slice(0, 3); return true; }
+      if (m.t === "uncrown") { s.crown = null; return true; }
+      if (m.t === "fresh") { this.closeNight(); return true; }
+      if (m.t === "oldnight" && s.last && !this.standings().length) { s.night = s.last.night; s.nightAt = Date.now(); s.last = null; return true; }
+      if (m.t === "start") s.crown = null;
+    }
     if (m.t === "stop!" && pid === s.host && s.phase !== "lobby") { this.toLobby(); return true; }
     if (g === "mind") return false;
     if (m.t === "start" && pid === s.host && s.phase === "lobby") {

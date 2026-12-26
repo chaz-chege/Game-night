@@ -119,6 +119,54 @@ const Sky = (() => {
     return p;
   };
   const fill = () => { const n = calm ? 0 : { xmas: 70, ny: 0, bday: 11, any: 16 }[kind]; bits = Array.from({ length: Math.round(n * Math.min(1.8, w / 700 + 0.5)) }, () => seed(true)); };
+  // Christmas snow is a toy. It piles up along the bottom, a swipe blows it about, and a tap throws a snowball.
+  const COL = 8, floor = () => ($(".hero")?.getBoundingClientRect().bottom ?? 0) - 40;
+  let pile = [], balls = [], splats = [], puffs = [], storm = 0, finger = null, taps = [];
+  const poke = () => { const t = $(".snowtip"); if (t) { t.remove(); ls.set("snowed", "1"); } };
+  const land = (px, n) => { const i = Math.round(px / COL); for (const [j, k] of [[0, 0.5], [-1, 0.25], [1, 0.25]]) if (pile[i + j] !== undefined) pile[i + j] = Math.min(58, pile[i + j] + n * k); };
+  const puff = (px, py, n, sp) => { if (!calm) for (let i = 0; i < n && puffs.length < 260; i++) { const a = Math.random() * 6.283, v = sp * Math.random(); puffs.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.5, s: 1.5 + Math.random() * 3.5 }); } };
+  const blizzard = () => { if (kind !== "xmas" || storm > 0 || calm) return; storm = 5; Snd.whoosh(); buzz([40, 40, 40]); toast("Blizzard!"); };
+  const toss = (px, py) => { poke(); balls.push({ x: px, y: py, x0: w / 2 + (px - w / 2) * 0.3, y0: floor() + 20, t: 0 }); Snd.whoosh(); taps = [...taps.filter((t) => Date.now() - t < 1600), Date.now()]; if (taps.length > 5) { taps = []; blizzard(); } };
+  const smash = (b) => {
+    Snd.hit(); buzz(20); puff(b.x, b.y, 26, 190);
+    splats.push({ x: b.x, y: b.y - floor(), l: 3, blobs: Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283, d = 8 + Math.random() * 17; return [Math.cos(a) * d, Math.sin(a) * d, 5 + Math.random() * 8]; }) }); splats = splats.slice(-12);
+    const s = $(".sleigh")?.getBoundingClientRect();
+    if (s && b.x > s.left - 14 && b.x < s.right + 14 && b.y > s.top - 20 && b.y < s.bottom + 20) { Snd.fanfare(); Pop.burst(70, b.x, b.y); toast("You hit the sleigh! Presents everywhere!"); }
+  };
+  const onSnow = (e) => kind === "xmas" && !busy && e.target.closest?.(".hero") && !e.target.closest("button");
+  addEventListener("pointerdown", (e) => { if (onSnow(e)) finger = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; }, { passive: true });
+  addEventListener("pointermove", (e) => {
+    if (!onSnow(e)) return; const now = performance.now(), f = finger || (finger = { x: e.clientX, y: e.clientY, t: now, far: 0, hover: true });
+    const dt = Math.max(8, now - f.t) / 1000, vx = Math.max(-900, Math.min(900, (e.clientX - f.x) / dt)), vy = Math.max(-900, Math.min(900, (e.clientY - f.y) / dt)); f.far += Math.hypot(e.clientX - f.x, e.clientY - f.y); f.x = e.clientX; f.y = e.clientY; f.t = now;
+    if (!f.hover && f.far > 30) poke();
+    for (const p of bits) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < 110) { const k = (1 - d / 110) * 0.5; p.vx = (p.vx || 0) + vx * k; p.vy = (p.vy || 0) + vy * k; } }
+    if (!f.hover) for (let i = Math.floor((f.x - 34) / COL); i <= (f.x + 34) / COL; i++) if (pile[i] > 1 && f.y > floor() - pile[i] - 14) { puff(i * COL, floor() - pile[i], 2, 60 + Math.abs(vx) * 0.25); const cut = pile[i] * 0.45; pile[i] -= cut; land(i * COL + Math.sign(vx) * 60, cut * 0.5); }
+  }, { passive: true });
+  addEventListener("pointerup", (e) => { const f = finger; finger = null; if (f && !f.hover && f.far < 12 && onSnow(e)) toss(e.clientX, e.clientY); });
+  addEventListener("pointercancel", () => (finger = null));
+  let jolt = 0; addEventListener("devicemotion", (e) => { const a = e.accelerationIncludingGravity; if (!a || busy || kind !== "xmas") return; if (Math.hypot(a.x || 0, a.y || 0, a.z || 0) > 24 && Date.now() - jolt > 250) { taps.push(jolt = Date.now()); taps = taps.filter((t) => Date.now() - t < 1600); if (taps.length > 2) { taps = []; poke(); blizzard(); } } });
+  const snow = (dt) => {
+    const base = floor(), n = Math.ceil(w / COL) + 1; if (pile.length !== n) pile = Array.from({ length: n }, (_, i) => pile[i] ?? 5 + Math.sin(i * 0.35) * 3);
+    storm = Math.max(0, storm - dt); const wind = storm ? 340 * Math.sin(storm * 2.4) : 0, want = storm ? 260 : 0;
+    while (want && bits.length < want) bits.push(Object.assign(seed(false), { x: Math.random() * w * 1.4 - w * 0.2, extra: true, v: 160 + Math.random() * 160 }));
+    for (let i = 1; i < n; i++) { const d = pile[i - 1] - pile[i]; if (Math.abs(d) > 5) { const m = (Math.abs(d) - 5) * 0.2 * Math.sign(d); pile[i - 1] -= m; pile[i] += m; } } // steep heaps slide
+    x.fillStyle = "#fff";
+    bits = bits.filter((p) => {
+      p.a += dt; p.vx = (p.vx || 0) * (1 - 2.2 * dt); p.vy = (p.vy || 0) * (1 - 2.2 * dt);
+      p.x += (Math.sin(p.a) * 14 + p.vx + wind * (0.5 + p.d)) * dt; p.y += (p.v + p.vy) * dt;
+      const i = Math.round(p.x / COL), top = base - (pile[i] ?? 0);
+      if (p.y >= top) { if (p.y < top + 60) land(p.x, p.s * 1.4); if (p.extra && !storm) return false; Object.assign(p, seed(false), { vx: 0, vy: 0, extra: p.extra }); if (p.extra) p.v = 160 + Math.random() * 160; }
+      if (p.y < -90) p.y = -20; if (p.x < -40) p.x = w + 30; else if (p.x > w + 40) p.x = -30;
+      x.globalAlpha = 0.45 + p.d * 0.5; x.beginPath(); x.arc(p.x, p.y, p.s * 0.7, 0, 7); x.fill(); return true;
+    });
+    x.globalAlpha = 1;
+    if (!calm) { x.beginPath(); x.moveTo(0, base + 4); pile.forEach((d, i) => x.lineTo(i * COL, base - d)); x.lineTo(w, base + 4); x.closePath(); x.fill(); x.strokeStyle = "rgba(120,150,230,.45)"; x.lineWidth = 2; x.beginPath(); pile.forEach((d, i) => x[i ? "lineTo" : "moveTo"](i * COL, base - d)); x.stroke(); }
+    splats = splats.filter((s) => { s.l -= dt; if (s.l <= 0) return false; s.y += (s.l < 2.2 ? 9 : 0) * dt; x.globalAlpha = Math.min(1, s.l); x.fillStyle = "#fff"; for (const [dx, dy, r2] of [[0, 0, 17], ...s.blobs]) { x.beginPath(); x.arc(s.x + dx, base + s.y + dy, r2, 0, 7); x.fill(); } return true; });
+    x.globalAlpha = 0.95; x.fillStyle = "#fff";
+    puffs = puffs.filter((p) => { p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > base - (pile[Math.round(p.x / COL)] ?? 0)) { land(p.x, p.s * 0.4); return false; } x.beginPath(); x.arc(p.x, p.y, p.s, 0, 7); x.fill(); return true; });
+    balls = balls.filter((b) => { b.t += calm ? 1 : dt / 0.38; if (b.t >= 1) { smash(b); return false; } const k = b.t, px = b.x0 + (b.x - b.x0) * k, py = b.y0 + (b.y - b.y0) * k - Math.sin(k * Math.PI) * 60; x.globalAlpha = 1; x.beginPath(); x.arc(px, py, 22 - 12 * k, 0, 7); x.fill(); x.fillStyle = "rgba(120,150,230,.35)"; x.beginPath(); x.arc(px + 3, py + 3, (22 - 12 * k) * 0.7, 0, 7); x.fill(); x.fillStyle = "#fff"; return true; });
+    x.globalAlpha = 1;
+  };
   let last = 0, spark = 0;
   const step = (t) => {
     requestAnimationFrame(step);
@@ -130,21 +178,22 @@ const Sky = (() => {
       for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, sp = 60 + Math.random() * 90; bits.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 1.5, c: col }); }
     }
     // Only the sky gets weather. It never falls across words people are trying to read.
-    const low = $(".hero")?.getBoundingClientRect().bottom ?? 0; if (low < 0) return;
+    const low = $(".hero")?.getBoundingClientRect().bottom ?? 0; if (low <= 0) return;
     x.beginPath(); x.rect(0, 0, w, low - 40); x.clip();
+    if (kind === "xmas") return snow(dt);
     bits = bits.filter((p) => {
       if (kind === "ny") { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 45 * dt; p.vx *= 0.985; if (p.l <= 0) return false; x.globalAlpha = Math.min(1, p.l); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, 2.2, 0, 7); x.fill(); return true; }
       p.a += dt; p.y += p.v * dt; p.x += Math.sin(p.a) * 14 * dt;
       if (p.y > h + 60 || p.y < -70) Object.assign(p, seed(false));
       if (kind === "bday") { x.globalAlpha = 0.85; x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(p.x, p.y + p.s); x.quadraticCurveTo(p.x + 5, p.y + p.s * 2, p.x, p.y + p.s * 3); x.stroke(); x.fillStyle = p.c === "#FFFFFF" ? "#FF5DA2" : p.c; x.beginPath(); x.ellipse(p.x, p.y, p.s * 0.82, p.s, 0, 0, 7); x.fill(); }
-      else { x.globalAlpha = kind === "xmas" ? 0.45 + p.d * 0.5 : 0.7; x.fillStyle = kind === "xmas" ? "#fff" : "#FFF3B8"; x.beginPath(); x.arc(p.x, p.y, kind === "xmas" ? p.s * 0.7 : 1.8, 0, 7); x.fill(); }
+      else { x.globalAlpha = 0.7; x.fillStyle = "#FFF3B8"; x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 7); x.fill(); }
       return true;
     });
     x.globalAlpha = 1;
   };
   addEventListener("resize", () => { size(); fill(); });
   size(); requestAnimationFrame(step);
-  return { set(k) { kind = k; bits = []; fill(); }, rest(b) { busy = b; if (b) { x.restore(); x.clearRect(0, 0, c.width, c.height); } } };
+  return { set(k) { kind = k; bits = []; balls = []; splats = []; puffs = []; storm = 0; fill(); }, rest(b) { busy = b; if (b) { x.restore(); x.clearRect(0, 0, c.width, c.height); } } };
 })();
 
 // ---------- confetti ----------

@@ -1,4 +1,5 @@
 // Rule tests for the room logic. Runs in plain Node, no Cloudflare needed.
+import { fresh } from "../src/games/util.js";
 import { register } from "node:module";
 import assert from "node:assert/strict";
 register("./loader.mjs", import.meta.url);
@@ -421,6 +422,33 @@ Object.assign(tests, {
     const { r, P, alarms } = await room(3, "snakes"); const id = r.s.snakes.order[1], p = P.find((x) => x.id === id), first = P.find((x) => x.id === r.s.snakes.order[0]);
     await hangUp(r, p); while (r.s.snakes.at === 0) { r.s.snakes.pos[first.id] = 0; await r.webSocketMessage(first.ws, JSON.stringify({ t: "bd", a: "roll" })); }
     assert.ok(alarms.at(-1) - Date.now() > 20000); await phone(r, id, p.st().players.find((x) => x.id === id).name); assert.ok(alarms.at(-1) - Date.now() > 35000);
+  },
+  async "the host finishes the night: podium for all, then zero, and it can be undone"() {
+    const { r, P, say } = await room(3, "quiz"); await say(P[0], { t: "stop!" }); r.s.night = { p0: 2, p1: 7, p2: 7 };
+    await say(P[1], { t: "crown" }); assert.equal(P[1].st().crown, null); // only the host
+    await say(P[0], { t: "crown" }); assert.deepEqual(P[2].st().crown.map((x) => x.s), [7, 7, 2]);
+    await say(P[0], { t: "uncrown" }); assert.equal(P[2].st().crown, null); assert.equal(P[2].st().night.p1, 7);
+    await say(P[0], { t: "crown" }); await say(P[0], { t: "fresh" }); const st = P[2].st(); assert.equal(st.crown, null); assert.deepEqual(st.night, {}); assert.deepEqual(st.last, { win: ["N1", "N2"], s: 7 });
+    await say(P[0], { t: "oldnight" }); assert.equal(P[2].st().night.p1, 7); assert.equal(P[2].st().last, null);
+  },
+  async "yesterday's scores are put away, but a long evening is left alone"() {
+    const { r, P } = await room(3, "quiz"); r.toLobby(); r.s.night = { p1: 5 }; r.s.nightAt = Date.now() - 5 * 3600e3;
+    await hangUp(r, P[1]); let b = await phone(r, "p1", "N1"); assert.equal(b.st().night.p1, 5);
+    r.s.nightAt = Date.now() - 9 * 3600e3; await hangUp(r, b); b = await phone(r, "p1", "N1"); assert.deepEqual(b.st().night, {}); assert.deepEqual(b.st().last, { win: ["N1"], s: 5 });
+  },
+  async "leaving the lobby and coming back keeps your points on the podium"() {
+    const { r, P, say } = await room(3, "quiz"); await say(P[0], { t: "stop!" }); r.s.night = { p2: 6 };
+    await say(P[2], { t: "leave" }); await say(P[0], { t: "crown" }); assert.equal(P[0].st().crown[0].name, "N2"); await say(P[0], { t: "uncrown" });
+    const b = await phone(r, "other", "N2"); assert.equal(b.st().you, "p2"); assert.equal(b.st().night.p2, 6);
+  },
+  "questions do not come back until the list has run out"() {
+    const s = {}, list = Array.from({ length: 20 }, (_, i) => "q" + i), got = []; for (let i = 0; i < 5; i++) got.push(...fresh(s, "k", list, 4));
+    assert.equal(new Set(got).size, 20); const more = fresh(s, "k", list, 8); assert.equal(new Set(more).size, 8); assert.ok(!more.some((x) => got.slice(-5).includes(x))); assert.equal(fresh({}, "k", ["a", "b"], 5).length, 2);
+  },
+  "every bank entry is usable"() {
+    const B = globalThis.BANK, all = (o) => Object.values(o).flat();
+    for (const o of [B.words, B.cats, B.threes, B.points, B.dares, B.songs, B.grill]) for (const [k, l] of Object.entries(o)) { assert.equal(new Set(l).size, l.length, k); assert.ok(l.every((x) => x && x === x.trim()), k); }
+    for (const d of all(B.duels)) assert.ok(d.length === 3 && +d[2] > 5, d[0]); for (const f of [...B.facts, ...B.xfacts]) assert.ok(f.length === 2 && f[0].endsWith("?") && f[1], f[0]);
   },
 });
 let bad = 0;

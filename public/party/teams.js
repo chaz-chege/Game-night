@@ -113,7 +113,7 @@ PG.quiz = {
     const s = v?.s || [0, 0];
     const ask = () => {
       const w = s.findIndex((x) => x >= 6); if (w >= 0) return finishTeams("quiz", s); keep("quiz", { s });
-      const [q, a] = theme === "xmas" && Math.random() < 0.4 ? deal("xf", XFACTS) : deal("f", FACTS);
+      const [q, a] = theme === "xmas" && Math.random() < 0.4 && unseen("xf", XFACTS).length ? deal("xf", XFACTS) : deal("f", FACTS);
       const pad = (t) => `<button class="padb ${t ? "" : "top"}" style="--c:${t ? "#4BD594" : "#FF7A84"}" data-pad="${t}" ><span>${tname(t)}</span><span style="font-size:56px;line-height:1">${s[t]}</span><span class="key">${KEYS[t].toUpperCase()} key</span></button>`;
       stage("quiz", `<div class="pads">${pad(0)}<div class="mid2" style="padding:6px 0"><div class="bigt" style="text-align:center">${esc(q)}</div><button class="btn ghost" data-p="skip">Nobody knows</button></div>${pad(1)}</div>`, { pad: (t) => answer(t, q, a), skip: () => show(-1, q, a) }, { raw: true });
     };

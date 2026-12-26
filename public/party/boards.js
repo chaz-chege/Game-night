@@ -4,6 +4,7 @@ function boardSolo(g, title, v) {
   const go = (ps) => {
     const s = v?.s || Boards[g].make(ps.map((p) => p.id)); let on = true, busy = false;
     const draw = (before) => {
+      for (let k = 0; k < 40 && !Boards[g].over(s) && byId(Boards[g].turn(s))?.away; k++) Boards[g].pass(s);
       keep(g, { ps: ids(ps), s });
       const x = soloCtx(s, g), act = () => { busy = false; if (Boards[g].over(s)) { const sc = Boards[g].score(s); return after(900, () => finish(g, title(leaders(sc)), places(sc), [...ps].sort((a, b) => sc[b.id] - sc[a.id]).map((p) => [p, sc[p.id]]))); } const e = $("#bact"); if (e) e.innerHTML = bdPanel(g, s, x); };
       stage(g, bdShell(g, s, x), { mv(a) { if (busy) return; const was = { ...s.pos }; if (Boards[g].act(s, Boards[g].turn(s), { a })) { busy = true; draw(was); } } }, { cls: "boardy" });
@@ -23,6 +24,7 @@ PG.tally = {
   name: "Scoreboard", line: "Keep score for any game you like.", min: 2, pick: [["", "By person"], ["team", "By team"]],
   how: ["Cards, football in the garden, charades, anything. Prop the device up where everyone can see it.", "Tap the buttons to add points. The leader jumps to the top.", "Finish the game to add it to the party scores."],
   play(v) {
+    if (v && !v.byTeam) for (const p of pls()) if (!(p.id in v.s.pts)) { v.s.pts[p.id] = 0; v.s.order.push(p.id); }
     const byTeam = v ? v.byTeam : !!(PG.tally.opt === "team" && team(0).length && team(1).length), s = v?.s || Boards.tally.make(byTeam ? ["0", "1"] : pls().map((p) => p.id));
     const x = byTeam ? { name: (t) => tname(t), c: (t) => (+t ? 3 : 0) } : { name: (id) => byId(id)?.n || "?", c: (id) => byId(id)?.c || 0 }; Object.assign(x, { edit: true, add: (p, n) => `<button data-p="add" data-x="${p}:${n}" aria-label="${n > 0 ? "Add" : "Take"} ${Math.abs(n)}">${n > 0 ? "+" : ""}${n}</button>` });
     const draw = () => (keep("tally", { s, byTeam }), stage("tally", `<div class="sheetb">${tallyRows(s, x)}</div><div class="row wbtn"><button class="btn grow" data-p="undo">Undo</button><button class="btn primary grow" data-p="end">Finish</button></div>`, {
@@ -55,6 +57,10 @@ PG.puck = {
   how: ["Lay the device flat between two people, one at each end.", "Pull a disc back, let go, and shoot it through the gap in the wall. No taking turns!", "Clear every disc off your side to win. The winner stays on for the next challenger."],
   play(v) {
     const line = v ? folk(v.line) : mix(pls()), wins = v?.wins || Object.fromEntries(line.map((p) => [p.id, 0])), total = pls().length === 2 ? 3 : Math.min(8, pls().length - 1 + (pls().length < 4 ? 1 : 0)); let n = v?.n || 0, a = v ? byId(v.a) : line.shift(), b = v ? byId(v.b) : line.shift(), left = v?.d; // left = a table that was abandoned halfway
+    if (v) { // the queue closes up around anyone who left, and newcomers join the back
+      for (const p of pls()) if (![...line, a, b].includes(p)) { line.push(p); wins[p.id] ||= 0; }
+      line.splice(0, 99, ...here(line)); if (a.away && line.length) { a = line.shift(); left = null; } if (b.away && line.length) { b = line.shift(); left = null; }
+    }
     const mem = (d) => keep("puck", { line: ids(line), wins, n, a: a.id, b: b.id, d }), end = () => { const t = leaders(wins); finish("puck", `${joinN(t)} ${t.length > 1 ? "rule" : "rules"} the table`, places(wins)); };
     const intro = () => stage("puck", `<p class="say">Match ${n + 1} of ${total}</p><div class="vs"><div>${pface(a, "xl")}${esc(a.n)}</div><div class="huge">VS</div><div>${pface(b, "xl")}${esc(b.n)}</div></div><p class="say">Sit at opposite ends of the device.</p><button class="btn primary big wbtn" data-p="go">Ready</button>`, { go: () => count3("puck", match) });
     const won = (w, l) => { wins[w.id]++; n++; if (n < total && line.length) { line.push(l); a = w; b = line.shift(); } mem(); Snd.fanfare(); Pop.party(); const next = () => (n >= total ? end() : intro()); stage("puck", `<div class="trophy">${pface(w, "xl")}</div><div class="huge">${esc(w.n)}!</div><button class="btn primary big wbtn" data-p="go">${n >= total ? "Final result" : "Next match"}</button>`, { go: next }); };
@@ -78,6 +84,6 @@ PG.puck = {
       };
       requestAnimationFrame(loop);
     };
-    if (!v) mem(); n >= total ? end() : intro();
+    mem(left); n >= total ? end() : intro();
   },
 };
