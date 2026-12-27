@@ -277,7 +277,7 @@ body.stage.boardy #app{width:min(100%,1180px)}
 .sheetb{display:flex;flex-direction:column;gap:10px;width:100%}
 .srow{display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);border-radius:22px;padding:8px 14px 8px 8px;border-left:12px solid var(--c)}.srow>b{flex:1;min-width:0;text-align:left;font:400 24px var(--d);overflow:hidden;text-overflow:ellipsis}.srow strong{font:400 40px/1 var(--d);min-width:54px;text-align:right}.srow.lead{background:var(--acc)}
 .sb{display:flex;gap:6px}.sb button{border:0;border-radius:14px;width:44px;height:44px;font:900 17px var(--b);background:var(--ink);color:#fff}.sb button:first-child{background:#8E1829}
-.tablebox{flex:1;min-height:0;display:grid;place-items:center}.table{height:calc(100dvh - 84px);max-width:100%;aspect-ratio:3/5;object-fit:contain;border-radius:22px;touch-action:none;border:8px solid #5B3416;width:auto}
+.tablebox{flex:1;min-height:0;display:grid;place-items:center}.table{cursor:pointer;height:calc(100dvh - 84px);max-width:100%;aspect-ratio:3/5;object-fit:contain;border-radius:22px;touch-action:none;border:8px solid #5B3416;width:auto}
 canvas.game{flex:1;width:100%;min-height:0;height:calc(100dvh - 130px);border-radius:26px;touch-action:none;margin-top:10px}
 
 /* lucky dip and candles */

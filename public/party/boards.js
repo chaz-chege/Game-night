@@ -52,6 +52,7 @@ function spStep(d, dt) {
     a.x -= nx * o * fa; a.y -= ny * o * fa; b.x += nx * o * (1 - fa); b.y += ny * o * (1 - fa); const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (v < 0) { a.vx += v * nx * 0.95; a.vy += v * ny * 0.95; b.vx -= v * nx * 0.95; b.vy -= v * ny * 0.95; }
   }
 }
+const CLICKY = matchMedia("(hover:hover) and (pointer:fine)").matches; // a mouse or touchpad
 const spSide = (p) => (p.y > SPH / 2 ? 1 : 0); // 0 is the far end, 1 is the near end
 PG.puck = {
   name: "Sling Puck", line: "Fling every disc to their side.", min: 2,
@@ -63,15 +64,20 @@ PG.puck = {
       line.splice(0, 99, ...here(line)); if (a.away && line.length) { a = line.shift(); left = null; } if (b.away && line.length) { b = line.shift(); left = null; }
     }
     const mem = (d) => keep("puck", { line: ids(line), wins, n, a: a.id, b: b.id, d }), end = () => { const t = leaders(wins); finish("puck", `${joinN(t)} ${t.length > 1 ? "rule" : "rules"} the table`, places(wins)); };
-    const intro = () => stage("puck", `<p class="say">Match ${n + 1} of ${total}</p><div class="vs"><div>${pface(a, "xl")}${esc(a.n)}</div><div class="huge">VS</div><div>${pface(b, "xl")}${esc(b.n)}</div></div><p class="say">${PT.solo ? "Your end is the bottom. First to two." : "Sit at opposite ends of the device."}</p><button class="btn primary big wbtn" data-p="go">Ready</button>`, { go: () => count3("puck", match) });
+    const intro = () => stage("puck", `<p class="say">Match ${n + 1} of ${total}</p><div class="vs"><div>${pface(a, "xl")}${esc(a.n)}</div><div class="huge">VS</div><div>${pface(b, "xl")}${esc(b.n)}</div></div><p class="say">${PT.solo ? "Your end is the bottom. First to two." : "Sit at opposite ends of the device."}</p>${CLICKY ? '<p class="say">Click a disc, point where it should go, click again to fire.</p>' : ""}<button class="btn primary big wbtn" data-p="go">Ready</button>`, { go: () => count3("puck", match) });
     const won = (w, l) => { wins[w.id]++; n++; if (PT.solo && wins[w.id] === 2) return end(); if (n < total && line.length) { line.push(l); a = w; b = line.shift(); } mem(); Snd.fanfare(); Pop.party(); const next = () => (n >= total ? end() : intro()); stage("puck", `<div class="trophy">${pface(w, "xl")}</div><div class="huge">${esc(w.n)}!</div><button class="btn primary big wbtn" data-p="go">${n >= total ? "Final result" : "Next match"}</button>`, { go: next }); };
     const match = () => {
       const d = left?.map((p) => ({ ...p, vx: 0, vy: 0, held: null })) || [0, 1].flatMap((h) => Array.from({ length: 5 }, (_, i) => ({ home: h, x: 100 + i * 100, y: h ? SPH - 130 - (i % 2) * 80 : 130 + (i % 2) * 80, vx: 0, vy: 0, held: null }))); let last = performance.now(), dead = false, clear = 0; left = null;
       stage("puck", `<div class="tablebox"><canvas class="table" width="${SPW}" height="${SPH}"></canvas></div>`, {}, { raw: true, cls: "pucky" }); every(1000, () => mem(d.map((p) => ({ home: p.home, x: Math.round(p.x), y: Math.round(p.y) })))); onStop(() => (dead = true));
       const c = $("canvas.table"), x = c.getContext("2d"), hands = {}, at = (e) => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * SPW, ((e.clientY - r.top) / r.height) * SPH]; };
-      c.onpointerdown = (e) => { e.preventDefault(); const [px, py] = at(e); if (PT.solo && py < SPH / 2) return; const near = d.filter((p) => p.held == null && spSide(p) === (py > SPH / 2 ? 1 : 0)).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py))[0]; if (!near || Math.hypot(near.x - px, near.y - py) > 80) return; c.setPointerCapture?.(e.pointerId); near.held = e.pointerId; near.vx = near.vy = 0; hands[e.pointerId] = { p: near, ox: near.x, oy: near.y, px, py }; };
-      c.onpointermove = (e) => { const h = hands[e.pointerId]; if (!h) return; const [px, py] = at(e); let dx = px - h.px, dy = py - h.py; const L = Math.hypot(dx, dy), k = L > 130 ? 130 / L : 1, top = h.p.home0 ?? spSide({ y: h.oy }); h.p.x = Math.max(SPR, Math.min(SPW - SPR, h.ox + dx * k)); h.p.y = top ? Math.max(SPH / 2 + 60, Math.min(SPH - SPR, h.oy + dy * k)) : Math.min(SPH / 2 - 60, Math.max(SPR, h.oy + dy * k)); h.dx = dx * k; h.dy = dy * k; };
-      c.onpointerup = c.onpointercancel = (e) => { const h = hands[e.pointerId]; if (!h) return; delete hands[e.pointerId]; h.p.held = null; if (Math.hypot(h.dx || 0, h.dy || 0) > 8) { h.p.vx = -h.dx * 13; h.p.vy = -h.dy * 13; Snd.pop(); buzz(12); } };
+      // With a mouse or touchpad, holding and dragging is hard work: click a disc, point at the target, click again. Dragging works too.
+      const fling = (id) => { const h = hands[id]; delete hands[id]; h.p.held = null; if (Math.hypot(h.dx || 0, h.dy || 0) > 8) { h.p.vx = -h.dx * 13; h.p.vy = -h.dy * 13; Snd.pop(); buzz(12); } };
+      const point = (h, px, py) => { const ux = px - h.p.x, uy = py - h.p.y, L = Math.hypot(ux, uy); if (L > SPR) { h.dx = (-ux / L) * 120; h.dy = (-uy / L) * 120; } else h.dx = h.dy = 0; };
+      c.onpointerdown = (e) => { e.preventDefault(); const [px, py] = at(e), old = hands[e.pointerId];
+        if (old?.aim) { point(old, px, py); const other = d.some((p) => p !== old.p && p.held == null && spSide(p) === spSide(old.p) && Math.hypot(p.x - px, p.y - py) < SPR); if (!other) return fling(e.pointerId); old.p.held = null; delete hands[e.pointerId]; } // clicking another disc picks that one instead
+        if (PT.solo && py < SPH / 2) return; const near = d.filter((p) => p.held == null && spSide(p) === (py > SPH / 2 ? 1 : 0)).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py))[0]; if (!near || Math.hypot(near.x - px, near.y - py) > 80) return; c.setPointerCapture?.(e.pointerId); near.held = e.pointerId; near.vx = near.vy = 0; hands[e.pointerId] = { p: near, ox: near.x, oy: near.y, px, py }; };
+      c.onpointermove = (e) => { const h = hands[e.pointerId]; if (!h) return; const [px, py] = at(e); if (h.aim) return point(h, px, py); let dx = px - h.px, dy = py - h.py; const L = Math.hypot(dx, dy), k = L > 130 ? 130 / L : 1, top = h.p.home0 ?? spSide({ y: h.oy }); h.p.x = Math.max(SPR, Math.min(SPW - SPR, h.ox + dx * k)); h.p.y = top ? Math.max(SPH / 2 + 60, Math.min(SPH - SPR, h.oy + dy * k)) : Math.min(SPH / 2 - 60, Math.max(SPR, h.oy + dy * k)); h.dx = dx * k; h.dy = dy * k; };
+      c.onpointerup = c.onpointercancel = (e) => { const h = hands[e.pointerId]; if (!h || h.aim) return; if (e.type === "pointerup" && e.pointerType === "mouse" && Math.hypot(h.dx || 0, h.dy || 0) < 16) { h.aim = true; h.p.x = h.ox; h.p.y = h.oy; h.dx = h.dy = 0; return Snd.pop(); } fling(e.pointerId); };
       // The computer pulls a disc back where you can see it, then lets go.
       const shoot = () => {
         const k = Bots.sling(d, PT.lv, SPW, SPH, SPR); after(Bots.slingGap(PT.lv), shoot); if (!k || hands.cpu) return;
@@ -85,9 +91,10 @@ PG.puck = {
         x.fillStyle = COLORS[a.c] + "55"; x.fillRect(0, 0, SPW, SPH / 2); x.fillStyle = COLORS[b.c] + "55"; x.fillRect(0, SPH / 2, SPW, SPH / 2);
         x.strokeStyle = "#5B3416"; x.lineWidth = 22; x.lineCap = "round"; x.beginPath(); x.moveTo(0, SPH / 2); x.lineTo(SPW / 2 - SPG, SPH / 2); x.moveTo(SPW / 2 + SPG, SPH / 2); x.lineTo(SPW, SPH / 2); x.stroke();
         for (const h of Object.values(hands)) { x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 7; x.setLineDash([4, 16]); x.beginPath(); x.moveTo(h.p.x, h.p.y); x.lineTo(h.p.x - (h.dx || 0) * 2, h.p.y - (h.dy || 0) * 2); x.stroke(); x.setLineDash([]); }
+        for (const h of Object.values(hands)) if (h.aim) { x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.arc(h.p.x, h.p.y, SPR + 12, 0, 7); x.fill(); }
         for (const p of d) { x.fillStyle = "rgba(60,30,0,.3)"; x.beginPath(); x.arc(p.x + 3, p.y + 6, SPR, 0, 7); x.fill(); x.fillStyle = p.home ? wd[0] : wd[1]; x.beginPath(); x.arc(p.x, p.y, SPR, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 5; x.beginPath(); x.arc(p.x, p.y, SPR - 10, 0, 7); x.stroke(); }
         const cnt = [0, 1].map((h) => d.filter((p) => spSide(p) === h).length); x.font = "400 60px 'Lilita One',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "rgba(34,27,69,.35)"; x.fillText(cnt[1], SPW / 2, SPH - 300); x.save(); x.translate(SPW / 2, 300); x.rotate(Math.PI); x.fillText(cnt[0], 0, 0); x.restore();
-        const e = cnt[0] === 0 ? a : cnt[1] === 0 ? b : null; clear = e && !Object.keys(hands).length ? clear + 1 : 0; if (clear > 8) { dead = true; return won(e, e === a ? b : a); }
+        const e = cnt[0] === 0 ? a : cnt[1] === 0 ? b : null; clear = e && !Object.values(hands).some((h) => !h.aim) ? clear + 1 : 0; if (clear > 8) { dead = true; return won(e, e === a ? b : a); }
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
