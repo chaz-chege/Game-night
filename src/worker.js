@@ -20,6 +20,7 @@ import { Brawl } from "./games/brawl.js";
 import { Board } from "./games/board.js";
 import { ActItOut } from "./games/act.js";
 import { recall } from "./games/util.js";
+import { addCounts, cleanCounts } from "./games/count.js";
 
 const MAX = 12;
 const MIN = { mind: 2, mlt: 3, mafia: 5, imp: 3, pick: 3, wwi: 3, spec: 3, santa: 3, mem: 2, bomb: 3, clock: 2, act: 3, rush: 2, quiz: 2, fib: 3, clash: 3, doodle: 4, brawl: 2, snakes: 2, tycoon: 2, tally: 2 };
@@ -30,8 +31,15 @@ const GRACE = 60000; // somebody who looked at another app for less than this st
 const clean = (s, n) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, n);
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url);
+    if (u.pathname === "/api/count") {
+      if (req.method !== "POST" || req.headers.get("Origin") !== u.origin) return new Response(null, { status: 403 });
+      const body = await req.text(); let list = null;
+      if (body.length < 500) try { list = JSON.parse(body); } catch {}
+      ctx.waitUntil(addCounts(env, cleanCounts(list)));
+      return new Response(null, { status: 204 });
+    }
     if (u.pathname !== "/ws") return env.ASSETS.fetch(req);
     const code = clean(u.searchParams.get("room"), 6);
     if (!code || req.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
@@ -119,6 +127,8 @@ export class Room extends DurableObject {
         const next = Object.entries(s.players).find(([, p]) => p.on);
         if (next) { s.host = next[0]; s.owner ??= next[0]; }
       }
+      if (s.phase === "lobby") s.counted = false;
+      else if (!s.counted) { s.counted = true; this.ctx.waitUntil?.(addCounts(this.env, [["play", "room:" + s.game], ["people", "room", this.here().length || 1]])); }
       if (s.phase !== "over") s.awarded = false;
       else if (!s.awarded) { s.awarded = true; this.award(); }
       if (s.game === "mind") this.armSweep();

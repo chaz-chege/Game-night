@@ -2,10 +2,12 @@
 import { fresh, recall } from "../src/games/util.js";
 import { register } from "node:module";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import "../public/games/bots.js";
 register("./loader.mjs", import.meta.url);
 globalThis.WebSocketRequestResponsePair = class {};
-const { Room } = await import("../src/worker.js");
+const { Room, default: worker } = await import("../src/worker.js");
+const { COUNTED, cleanCounts } = await import("../src/games/count.js");
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 async function room(n, game) {
@@ -495,6 +497,34 @@ Object.assign(tests, {
     for (const [k, l, n] of [["moves", B.moves, 170], ["grill", B.grill.all, 220], ["songs", B.songs.all, 180], ["facts", B.facts, 200], ["quick", B.quick.filter((q) => !q[5]), 180], ["threes", B.threes.all, 160], ["points", B.points.all, 160], ["duels", B.duels.all, 60], ...["animals", "kenya", "screen", "doing", "things"].map((k) => [k, B.words[k], 200])]) assert.ok(l.length >= n, `${k} has only ${l.length}`);
     for (const l of [B.moves, B.facts.map((f) => f[0]), B.quick.map((q) => q[0]), B.duels.all.map((d) => d[0])]) assert.equal(new Set(l.map((x) => x.toLowerCase())).size, l.length);
     for (const q of B.quick) { assert.ok(q.length === 5 || ["xmas", "ny", "bday"].includes(q[5]), q[0]); assert.equal(new Set(q.slice(1, 5)).size, 4, q[0]); }
+  },
+  async "a game in a room is counted once, however many phones there are"() {
+    const { r, P, say } = await room(4, "imp"), rows = [];
+    r.env.DB = { prepare: () => ({ bind: (...x) => x }), batch: async (l) => { rows.push(...l.map((x) => x.slice(1).join(" "))); } };
+    r.ctx.waitUntil = (p) => p;
+    await say(P[0], { t: "stop!" }); assert.equal(rows.length, 0);
+    await say(P[0], { t: "start" }); for (const p of P) await say(p, { t: "vote", to: "p0" });
+    await say(P[0], { t: "go" }); for (const p of P) await say(p, { t: "vote", to: p.id === "p0" ? "p1" : "p0" });
+    assert.deepEqual(rows, ["play room:imp 1", "people room 4"]);
+  },
+  "only known labels are counted, and never more than one of each"() {
+    assert.deepEqual(cleanCounts([["visit", "new"], ["visit", "back"], ["from", "<b>"], ["name", "Amina"], ["constructor", "x"], ["people", "one", 9999]]), [["visit", "new", 1], ["people", "one", 20]]);
+    for (const x of [null, "visit", {}, [null, 3, "a"]]) assert.deepEqual(cleanCounts(x), []);
+  },
+  async "the counter only takes posts from its own pages, and a broken database costs nobody a game"() {
+    const hit = async (method, origin, body) => { const kept = []; const res = await worker.fetch(new Request("https://x.test/api/count", { method, headers: origin ? { Origin: origin } : {}, body }), { DB: { prepare: () => ({ bind: (...x) => x }), batch: async (l) => { kept.push(...l); throw new Error("down"); } } }, { waitUntil: (p) => p }); return [res.status, kept.length]; };
+    const log = console.error; console.error = () => {};
+    try { assert.deepEqual(await hit("POST", "https://x.test", '[["visit","new"]]'), [204, 1]); assert.deepEqual(await hit("POST", "https://evil.test", '[["visit","new"]]'), [403, 0]); assert.deepEqual(await hit("POST", "https://x.test", "{nope"), [204, 0]); assert.equal((await hit("GET", "https://x.test"))[0], 403); } finally { console.error = log; }
+  },
+  "every game that can be started is on the counting list"() {
+    const src = readdirSync("public/party").map((f) => readFileSync("public/party/" + f, "utf8")).join("\n"), all = [...src.matchAll(/^PG\.(\w+) = \{(\s*alone: true)?/gm)];
+    const solo = Object.keys(new Function("return " + src.match(/^const SOLO = (\{[\s\S]*?^\});/m)[1])()), on = (m) => COUNTED.play.filter((x) => x.startsWith(m)).map((x) => x.slice(m.length)).sort();
+    assert.deepEqual(on("one:"), all.filter((m) => !m[2]).map((m) => m[1]).sort()); assert.deepEqual(on("solo:"), solo.sort());
+  },
+  "the game pages link to games that exist"() {
+    const page = readFileSync("public/imposter.html", "utf8"), party = readdirSync("public/party").map((f) => readFileSync("public/party/" + f, "utf8")).join("\n");
+    const links = [...page.matchAll(/\?play=(\w+)/g)].map((m) => m[1]); assert.ok(links.length > 3);
+    for (const k of links) assert.ok(party.includes(`PG.${k} = `), k);
   },
 });
 let bad = 0;

@@ -4,6 +4,8 @@
   "workers_dev": true, // keep the old pamoja.chazcxtine.workers.dev link working
   "routes": [{ "pattern": "naninext.neatkitapp.com", "custom_domain": true }],
   "compatibility_date": "2025-11-01",
+  // Daily totals, see src/games/count.js. Read them with: npm run stats
+  "d1_databases": [{ "binding": "DB", "database_name": "naninext-counts", "database_id": "86b0f425-3f85-4de5-a0b8-9bba86039ef7" }],
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]

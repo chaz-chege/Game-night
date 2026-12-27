@@ -47,7 +47,7 @@ function soIntro(k) {
   stage(k, `<div class="heroart wob">${ico(k)}</div><div class="bigt">${o.line || g.line}</div><ol class="steps">${(o.how || g.how).map((x) => `<li>${x}</li>`).join("")}</ol>
   ${o.many ? `<div class="plist">${[1, 2, 3].map((n) => `<button class="chip ${SL.many === n ? "on" : ""}" data-p="many" data-x="${n}">${n} ${n > 1 ? "computers" : "computer"}</button>`).join("")}</div>` : ""}
   <button class="btn primary big wbtn" data-p="go">Let's play</button><p class="say">${o.luck || "Computer: " + LEVELS[SL.lv]}</p><button class="btn ghost" data-p="shelf">Pick something else</button>`, {
-    go: () => g.play(), shelf: soHome, quit: soHome, // a game that was paused earlier stays paused until a new one starts
+    go: () => ptPlay(k), shelf: soHome, quit: soHome, // a game that was paused earlier stays paused until a new one starts
     many(n) { SL.many = +n; soSave(); soEnter(+n); document.querySelectorAll('[data-p="many"]').forEach((b) => b.classList.toggle("on", b.dataset.x === n)); },
   }, { bare: true });
 }
@@ -65,7 +65,7 @@ function soEnd(k, pts, rows) {
   ${rows ? `<div class="plist">${rows.map(([p, t]) => chipP(p, `<em>${t}</em>`)).join("")}</div>` : ""}
   <p class="say">${r.st > 1 ? `${r.st} in a row! ` : ""}${r.w} won, ${r.l} lost${r.d ? `, ${r.d} drawn` : ""}.</p>
   <button class="btn primary big wbtn" data-p="again">${how < 0 ? "Rematch" : "Play again"}</button>${to >= 0 ? `<button class="btn wbtn" data-p="step">Try it on ${LEVELS[to]}</button>` : ""}<button class="btn ghost" data-p="shelf">Another game</button>`, {
-    again: () => PG[k].play(), step() { SL.lv = to; r.st = 0; soSave(); soEnter(PT.players.length - 1); PG[k].play(); },
+    again: () => ptPlay(k), step() { SL.lv = to; r.st = 0; soSave(); soEnter(PT.players.length - 1); ptPlay(k); },
   }, { bare: true });
   if (how > 0) { Snd.fanfare(); Pop.party(); after(1500, () => Pop.party()); } else how ? Snd.no() : Snd.ding();
 }

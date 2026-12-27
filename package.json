@@ -6,7 +6,8 @@
     "preview": "node scripts/build-preview.mjs",
     "dev": "npm run preview && wrangler dev --ip 0.0.0.0",
     "deploy": "npm run preview && wrangler deploy",
-    "test": "node test/run.mjs"
+    "test": "node test/run.mjs",
+    "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
     "wrangler": "4.165.0"

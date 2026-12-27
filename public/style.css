@@ -353,3 +353,5 @@ body[data-t="xmas"] .hero{touch-action:pan-y;cursor:pointer}
 .pgrid.recall{--c:4;width:min(100%,440px,calc((100dvh - 220px)*.8))}.recall .pc:not(.up)::before{color:#fff}.recall .pc{color:var(--ink);font-size:clamp(28px,9vmin,46px)}
 .four4{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(100%,640px)}.four4 .btn{min-height:84px;font-size:19px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:normal}.four4 .pickd{outline:5px solid var(--acc)}.four4 .dimd{opacity:.45}.four4 .av{width:34px;height:34px;flex:none}
 @media(orientation:landscape) and (max-height:520px){.pads.alone{grid-template:auto minmax(0,1fr)/1.2fr 1fr}.pads.alone .rivals{grid-area:1/1/2/3}.pads.alone .mid2{grid-area:2/1/3/2}.pads.alone .padb{grid-area:2/2/3/3!important}.dama{width:calc(100dvh - 190px)}.four{width:calc((100dvh - 166px)*1.13)}.pgrid.recall{--c:7;width:min(100%,calc((100dvh - 150px)*2.2))}.stagewrap:has(.dama) .say{display:none}}
+
+.foot{margin:10px 0 28px;text-align:center;font-weight:700;color:var(--mute);line-height:1.6}.foot a{color:inherit}

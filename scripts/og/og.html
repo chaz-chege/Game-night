@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8">
+<!-- The pictures shown when a link is shared. Open on a running dev server at 1200 by 630, then save as public/og.jpg and public/og-imposter.jpg. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;font-family:"Lilita One";color:#fff}
+.home{background:linear-gradient(#2A1E6B,#5B3FB5 60%,#B0559F)}.imp{background:#54309B}
+h1{font-weight:400;margin:0;line-height:.9}
+.home h1{position:absolute;left:0;right:0;top:62px;text-align:center;font-size:190px;text-shadow:0 4px 0 #FFD9A0,0 9px 0 #FF8A3D,0 15px 0 #C22B3A,0 24px 36px rgba(20,10,60,.45)}
+.home p{position:absolute;left:0;right:0;top:272px;text-align:center;margin:0;font-size:48px}
+.crew{position:absolute;left:0;right:0;bottom:-26px;display:flex;justify-content:center;gap:0}
+.crew i{width:196px;height:196px;border-radius:50%;margin:0 -9px;border:8px solid #fff;display:grid;place-items:center;overflow:hidden}.crew i:nth-child(even){margin-top:-34px}
+.crew svg{width:100%;height:100%}
+.bit{position:absolute;width:20px;height:30px;border-radius:5px}
+.imp svg.m{position:absolute;left:70px;top:95px;width:440px;height:440px}
+.imp h1{position:absolute;left:560px;top:118px;font-size:142px}.imp p{position:absolute;left:566px;top:282px;margin:0;font-size:48px;line-height:1.2;white-space:nowrap}
+.tagx{position:absolute;left:566px;top:436px;background:#FFC83D;color:#221B45;border-radius:26px;padding:18px 32px;font-size:44px;box-shadow:0 8px 0 #D08F00}
+</style><body><script src="/fx.js"></script><script>
+const b=document.body;b.innerHTML="";
+if(location.search==="?imp"){b.className="imp";b.innerHTML=`<svg class="m" viewBox="0 0 64 64"><path d="M32 5q24 0 22 24-2 28-22 31Q12 57 10 29 8 5 32 5z" fill="#fff"/><path d="M32 5q24 0 22 24-2 28-22 31z" fill="#F0444F"/><path d="M16 27q7-8 13 0-6 7-13 0z" fill="#221B45"/><path d="M48 27q-7-8-13 0 6 7 13 0z" fill="#fff"/><path d="M19 43q7 8 13 5" stroke="#221B45" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M45 41q-5 8-13 7" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg><h1>Imposter</h1><p>Everyone knows the word.<br>Except one.</p><div class="tagx">Play free on one phone</div>`}
+else{b.className="home";theme="any";const N=["Amina","Brian","Zuri","Otis","Wanjiru","Leo","Fatuma"];let bits="";for(let i=0;i<46;i++){const x=(i*263)%1190,y=(i*157)%400;if(x>90&&x<1090&&y>40&&y<345)continue;bits+=`<i class="bit" style="left:${x}px;top:${y}px;rotate:${i*47}deg;background:${["#FFC83D","#FF6B73","#58E3A0","#6CC9FF","#FF9AD0"][i%5]}"></i>`}
+b.innerHTML=bits+`<h1>Nani Next</h1><p>Party games for the whole room</p><div class="crew">${N.map((n,i)=>`<i style="background:${COLORS[i%COLORS.length]}">${face(n)}</i>`).join("")}</div>`}
+</script>

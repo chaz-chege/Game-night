@@ -13,7 +13,7 @@ const THEMES = {
   bday: { name: "Birthday", hi: "Cake can wait five minutes", teams: ["Balloons", "Candles"], tunes: ["birthday", "groove"], bits: ["#FF5DA2", "#FFC83D", "#4BC6F0", "#8C5CFF"] },
   any: { name: "Any day", hi: "No occasion needed", teams: ["Lions", "Rhinos"], tunes: ["groove", "groove2"], bits: ["#FF8A3D", "#FFC83D", "#28B487", "#3C8DFF"] },
 };
-const seasonal = () => { const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 30) || (m === 0 && n <= 2) ? "ny" : m === 11 || (m === 10 && n > 20) ? "xmas" : "any"; };
+const seasonal = () => { const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 27) || (m === 0 && n <= 2) ? "ny" : m === 11 || (m === 10 && n > 20) ? "xmas" : "any"; };
 let theme = THEMES[ls.get("theme")] && ls.get("themeAt") === new Date().toDateString() ? ls.get("theme") : seasonal(); // a manual choice lasts the day
 function setTheme(t, keep) { if (!THEMES[t]) return; theme = t; document.body.dataset.t = t; if (keep) { ls.set("theme", t); ls.set("themeAt", new Date().toDateString()); } Sky.set(t); }
 

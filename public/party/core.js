@@ -135,7 +135,7 @@ function finish(k, title, points, rows) {
   const win = Object.entries(points).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id, n]) => [byId(id), n]).filter((x) => x[0]);
   stage(k, `<div class="trophy">${ico("cup")}</div><div class="bigt">${esc(title)}</div>
   ${rows ? `<div class="plist">${rows.map(([p, t]) => chipP(p, `<em>${t}</em>`)).join("")}</div>` : win.length ? `<div class="plist dance">${win.map(([p, n]) => chipP(p, `<em>+${n}</em>`)).join("")}</div>` : ""}
-  <button class="btn primary big wbtn" data-p="shelf">Next game</button><button class="btn ghost" data-p="again">Play this one again</button>`, { again: () => PG[k].play() });
+  <button class="btn primary big wbtn" data-p="shelf">Next game</button><button class="btn ghost" data-p="again">Play this one again</button>`, { again: () => ptPlay(k) });
   Snd.fanfare(); Pop.party(); after(1500, () => Pop.party());
 }
 // Turns raw scores into 3, 2 and 1. Ties share a place, and nobody scores for zero.
@@ -220,6 +220,7 @@ function ptLucky() {
   };
   hop();
 }
+const ptPlay = (k) => { countPlay(k); PG[k].play(); }; // a new game, not one being carried on
 function ptIntro(k) {
   if (PT.solo) return soIntro(k);
   const g = PG[k];
@@ -229,7 +230,7 @@ function ptIntro(k) {
   stage(k, `<div class="heroart wob">${ico(k)}</div><div class="bigt">${g.line}</div><ol class="steps">${g.how.map((x) => `<li>${x}</li>`).join("")}</ol>
   ${g.pick ? `<div class="plist" id="opts">${g.pick.map(([v, t]) => `<button class="chip ${(g.opt ?? g.pick[0][0]) === v ? "on" : ""}" data-p="opt" data-x="${v}">${t}</button>`).join("")}</div>` : ""}
   <button class="btn primary big wbtn" data-p="go">Let's play</button><button class="btn ghost" data-p="shelf">Pick something else</button>`, {
-    go: () => g.play(),
+    go: () => ptPlay(k),
     opt(v, b) { g.opt = v; document.querySelectorAll("#opts .chip").forEach((c) => c.classList.toggle("on", c === b)); },
   });
 }

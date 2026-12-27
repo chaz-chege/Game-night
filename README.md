@@ -26,6 +26,13 @@ To use your own domain, add this to `wrangler.jsonc` and deploy again:
 
     "routes": [{ "pattern": "play.yourdomain.com", "custom_domain": true }]
 
+## Search page, link pictures and counts
+
+- `/imposter` explains the Imposter game for people who search for it. Its buttons open `/?play=imp` (this device) and `/?room=imp` (a phone room). Any game key works after `play=`.
+- `public/og.jpg` and `public/og-imposter.jpg` are the pictures shown when a link is shared. They are drawn by `scripts/og/og.html`.
+- Visits and started games are added up per day in a D1 database, with no names, codes or ids. The labels are in `src/games/count.js`. Read them with `npm run stats`.
+- The database exists already. After adding a file to `migrations/`, run `npx wrangler d1 migrations apply naninext-counts --remote`.
+
 ## One device games
 
 | Game | Players | What happens |
