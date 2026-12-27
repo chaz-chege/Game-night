@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#54309B">
+<title>Privacy | Nani Next</title>
+<meta name="description" content="What Nani Next counts, what it stores, and how to turn Google Analytics off.">
+<link rel="canonical" href="https://naninext.neatkitapp.com/privacy">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
+<style>
+body{margin:0;background:#F5F3FF;color:#221B45;font:700 18px/1.55 Nunito,system-ui,sans-serif}
+header{background:#54309B;color:#fff;padding:14px 20px 30px;border-radius:0 0 40px 40px}
+header>*,main{max-width:680px;margin:auto}
+header a{color:inherit;display:block}
+h1,h2{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;line-height:1.1}
+h1{font-size:52px;margin:18px auto 0}h2{font-size:28px;margin:34px 0 6px}
+main{padding:10px 20px 50px}p{margin:8px 0}a{color:inherit}
+button{font:800 18px Nunito,system-ui,sans-serif;color:#221B45;background:#FFC83D;border:0;border-radius:18px;padding:14px 22px;margin-top:8px;box-shadow:0 6px 0 #D08F00;cursor:pointer}
+:focus-visible{outline:4px solid #54309B;outline-offset:3px}
+</style>
+</head>
+<body>
+<header><a href="/">Back to the games</a><h1>Privacy</h1></header>
+<main>
+<p>Last changed 27 December 2026.</p>
+<p>There are no accounts and no adverts. Nothing you type is sold.</p>
+<h2>On your device</h2>
+<p>Player names, scores, a game you have not finished and the questions you have already seen are saved in your browser, so you can carry on later. Clearing this site's data in your browser removes them. A game that listens to the microphone does so on your device, and no sound is recorded or sent.</p>
+<h2>In a phone room</h2>
+<p>When you join a room, your name, your answers and drawings, and a random id for your device go through our server at Cloudflare so the other phones can show them. A room stays there after the game, so use first names or nicknames.</p>
+<h2>Our own counts</h2>
+<p>We keep daily totals of visits, where they came from and which games were started. They hold no names, room codes or addresses.</p>
+<h2>Google Analytics</h2>
+<p>We use Google Analytics to see how people find the site and which games they start. It sets cookies to tell visits apart, and Google receives technical details such as your browser type and rough location. We never send it names, answers or room codes, and its advertising features are off. In the European Economic Area, the UK and Switzerland it sets no cookies.</p>
+<p><button id="ga" type="button">Turn Google Analytics off on this device</button></p>
+<p>Fonts come from Google Fonts, so Google also sees the request for them.</p>
+<h2>Questions</h2>
+<p>To ask about your information or have it deleted, write to <a href="mailto:hello@neatkitapp.com">hello@neatkitapp.com</a>. If it was in a room, tell us the room code.</p>
+</main>
+<script src="/ga.js"></script>
+<script>
+const b = document.getElementById("ga");
+const isOff = () => { try { return !!localStorage.getItem("nogoogle"); } catch { return false; } };
+const show = () => { b.textContent = isOff() ? "Google Analytics is off. Turn it on" : "Turn Google Analytics off on this device"; };
+b.onclick = () => {
+  const off = !isOff();
+  try { off ? localStorage.setItem("nogoogle", "1") : localStorage.removeItem("nogoogle"); } catch {}
+  if (off) for (const c of document.cookie.split("; ")) if (c.startsWith("_ga")) document.cookie = c.split("=")[0] + "=; Max-Age=0; path=/; domain=" + location.hostname;
+  window["ga-disable-" + GA] = off; show();
+};
+show();
+</script>
+</body>
+</html>
