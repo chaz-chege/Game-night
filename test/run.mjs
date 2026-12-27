@@ -472,6 +472,9 @@ Object.assign(tests, {
     const B = globalThis.BANK, all = (o) => Object.values(o).flat();
     for (const o of [B.words, B.cats, B.threes, B.points, B.dares, B.songs, B.grill]) for (const [k, l] of Object.entries(o)) { assert.equal(new Set(l).size, l.length, k); assert.ok(l.every((x) => x && x === x.trim()), k); }
     for (const d of all(B.duels)) assert.ok(d.length === 3 && +d[2] > 5, d[0]); for (const f of [...B.facts, ...B.xfacts]) assert.ok(f.length === 2 && f[0].endsWith("?") && f[1], f[0]);
+    // At a fast pace each of these must last well over 20 minutes before anything comes round again.
+    for (const [k, l, n] of [["moves", B.moves, 170], ["grill", B.grill.all, 220], ["songs", B.songs.all, 180], ["facts", B.facts, 200], ["quick", B.quick.filter((q) => !q[5]), 180], ["threes", B.threes.all, 160], ["points", B.points.all, 160], ["duels", B.duels.all, 60], ...["animals", "kenya", "screen", "doing", "things"].map((k) => [k, B.words[k], 200])]) assert.ok(l.length >= n, `${k} has only ${l.length}`);
+    for (const l of [B.moves, B.facts.map((f) => f[0]), B.quick.map((q) => q[0]), B.duels.all.map((d) => d[0])]) assert.equal(new Set(l.map((x) => x.toLowerCase())).size, l.length);
     for (const q of B.quick) { assert.ok(q.length === 5 || ["xmas", "ny", "bday"].includes(q[5]), q[0]); assert.equal(new Set(q.slice(1, 5)).size, 4, q[0]); }
   },
 });
