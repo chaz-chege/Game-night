@@ -82,7 +82,7 @@ Every game awards 3, 2 and 1 points to its top three (Silent Cards and Mafia giv
 
 ## Occasions
 
-Christmas, New Year, Birthday and Any day change the scene, music, hats, team names, prompts, and which games there are. The race, the snap, the brawl and the lucky dip change name, art and rules text (`SKIN` in `public/games/skins.js`). Some games only appear at one occasion (`ONLY` in the same file). The app picks one from the date, and a manual choice lasts for the day. In a room, everyone sees the host's. Words live in `public/games/bank.js` (one device, and some phone games), `src/games/themed.js` and the phone game files. Each device and each room remembers what it has already asked, so nothing comes back until its list has run out. The Christmas snow on the home screen can be swiped, piled up and thrown.
+Christmas, New Year, Birthday and Any day change the scene, music, hats, team names, prompts, and which games there are. The race, the snap, the brawl and the lucky dip change name, art and rules text (`SKIN` in `public/games/skins.js`). Some games only appear at one occasion (`ONLY` in the same file). The app picks one from the date, and a manual choice lasts for the day. In a room, everyone sees the host's. Words live in `public/games/bank.js` (one device, and some phone games), `src/games/themed.js` and the phone game files. Each device and each room remembers what it has already asked, so nothing comes back until its list has run out. Phones that were in a room take that memory to the next one. The Christmas snow on the home screen can be swiped, piled up and thrown.
 
 ## Layout
 
