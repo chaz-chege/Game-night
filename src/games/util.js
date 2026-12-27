@@ -7,12 +7,12 @@ export function shuffle(a) {
   }
   return a;
 }
-// n things from a list that this room has not had yet. When a list runs dry it starts again, holding back the newest quarter.
+// n things from a list that this room has not had yet. When a list runs dry it starts again, holding back the newest four fifths.
 const mark = (x) => { let h = 7; for (const c of JSON.stringify(x)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h.toString(36); };
 export function fresh(s, key, list, n) {
   const all = (s.seen ||= {}), out = [], open = () => shuffle(list.filter((x) => !(all[key] || []).includes(mark(x)) && !out.includes(x)));
   out.push(...open().slice(0, n));
-  if (out.length < n) { all[key] = (all[key] || []).slice(-Math.ceil(list.length / 4)); out.push(...open().slice(0, n - out.length)); }
+  if (out.length < n) { all[key] = (all[key] || []).slice(-Math.max(1, Math.min(Math.ceil(list.length * 0.8), list.length - n))); out.push(...open().slice(0, n - out.length)); }
   if (out.length < n) out.push(...shuffle(list.filter((x) => !out.includes(x))).slice(0, n - out.length));
   (all[key] ||= []).push(...out.map(mark)); return out;
 }
