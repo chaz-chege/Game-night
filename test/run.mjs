@@ -521,6 +521,18 @@ Object.assign(tests, {
     const solo = Object.keys(new Function("return " + src.match(/^const SOLO = (\{[\s\S]*?^\});/m)[1])()), on = (m) => COUNTED.play.filter((x) => x.startsWith(m)).map((x) => x.slice(m.length)).sort();
     assert.deepEqual(on("one:"), all.filter((m) => !m[2]).map((m) => m[1]).sort()); assert.deepEqual(on("solo:"), solo.sort());
   },
+  "Google Analytics runs on the real address only, and never hears a room code"() {
+    const src = readFileSync("public/ga.js", "utf8"), run = (hostname, off) => {
+      const w = {}, tags = []; w.parent = w;
+      const d = { createElement: () => ({}), head: { append: (s) => tags.push(s) } };
+      new Function("window", "parent", "location", "document", "localStorage", src + "\ngaPlay('imp', 'room');")(w, w, { hostname, origin: "https://" + hostname, pathname: "/", search: "?play=imp", hash: "#AB12", href: "https://" + hostname + "/?play=imp#AB12" }, d, { getItem: () => off });
+      return { sent: w.dataLayer.map((x) => [...x]), tags };
+    };
+    const { sent, tags } = run("naninext.neatkitapp.com", null); assert.equal(tags.length, 1); assert.ok(!JSON.stringify(sent).includes("AB12"));
+    assert.equal(sent.find((x) => x[0] === "config")[2].page_location, "https://naninext.neatkitapp.com/?play=imp"); assert.deepEqual(sent.at(-1), ["event", "game_start", { game: "imp", mode: "room" }]);
+    for (const x of sent.filter((x) => x[0] === "consent")) assert.equal(x[2].ad_storage, "denied");
+    for (const [h, off] of [["localhost", null], ["pamoja.chazcxtine.workers.dev", null], ["naninext.neatkitapp.com", "1"]]) { const r = run(h, off); assert.equal(r.tags.length + r.sent.length, 0, h); }
+  },
   "the game pages link to games that exist"() {
     const page = readFileSync("public/imposter.html", "utf8"), party = readdirSync("public/party").map((f) => readFileSync("public/party/" + f, "utf8")).join("\n");
     const links = [...page.matchAll(/\?play=(\w+)/g)].map((m) => m[1]); assert.ok(links.length > 3);

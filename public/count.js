@@ -12,4 +12,4 @@ function firstToday(key) { const was = ls.get(key), now = new Date().toDateStrin
 function countVisit(pg) { const v = firstToday("visited"); if (v) tellCount([["visit", v === "again" ? "back" : "new"], ["page", pg], ["from", cameFrom()]]); }
 function countGroup() { const g = firstToday("grouped"); return g ? [["group", g]] : []; }
 // A one-device or solo game was started. Room games are counted by the server, once per room.
-const countPlay = (k) => tellCount(PT.solo ? [["play", "solo:" + k]] : [["play", "one:" + k], ["people", "one", pls().length], ...countGroup()]);
+const countPlay = (k) => { gaPlay(k, PT.solo ? "solo" : "one device"); tellCount(PT.solo ? [["play", "solo:" + k]] : [["play", "one:" + k], ["people", "one", pls().length], ...countGroup()]); };

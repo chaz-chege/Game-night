@@ -116,7 +116,7 @@ function home() {
   ${shelf("On one device", "Nobody else needs a phone.", SHELVES.flatMap(([, ks]) => ks).filter(inSeason).map(ptTile).join(""))}
   ${shelf("Phones and a big screen", "The board, the scores and the action go on the tablet or TV.", big.map(roomTile).join(""))}
   ${shelf("Everyone on their own phone", "These work on phones alone. A big screen can join in too.", rest.map(roomTile).join(""))}
-  <p class="foot">Free, with no app and no sign-up. We count visits and games played, never names.<br><a href="/imposter">How to play the Imposter game</a></p></div></main>`;
+  <p class="foot">Free, with no app and no sign-up. We count visits and games played, never names.<br><a href="/imposter">How to play the Imposter game</a> · <a href="/privacy">Privacy</a></p></div></main>`;
 }
 function phones() {
   const h = location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
@@ -226,7 +226,7 @@ const H = {
   mk() { if (!getName()) return; enter(newCode(), true); },
   jn() { if (!getName()) return; const c = $("#cd").value.trim().toUpperCase(); if (c.length !== 4) return toast("Room codes have 4 characters"); enter(c, false); },
   lv() { send({ t: "leave" }); leave(); },
-  st() { send({ t: "start" }); tellCount(countGroup()); },
+  st() { send({ t: "start" }); tellCount(countGroup()); if (S?.game) gaPlay(S.game, "room"); },
   // Opens the phone's own share menu. Closing it without sharing is not an error.
   iv() { const url = location.origin + "/#" + code; navigator.share({ title: "Nani Next", text: "Join my Nani Next game", url }).catch((e) => { if (e.name !== "AbortError") H.cp(); }); },
   cp() { if (!navigator.clipboard) return toast("Room code: " + code); navigator.clipboard.writeText(location.origin + "/#" + code).then(() => toast("Link copied"), () => toast("Room code: " + code)); },
