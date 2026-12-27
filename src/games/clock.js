@@ -8,10 +8,10 @@ export class StopClock {
   clockStart() {
     const s = this.s, pts = {};
     for (const id of this.ids()) pts[id] = 0;
-    s.clock = { r: 0, n: 3, targets: shuffle([...TARGETS]).slice(0, 3), pts, stops: {}, res: null };
+    s.clock = { r: 0, n: 3, targets: shuffle([...TARGETS]).slice(0, 3), show: [3, 1, 0], pts, stops: {}, res: null };
     this.clockRound();
   }
-  clockRound() { const s = this.s, m = s.clock; m.stops = {}; m.res = null; s.phase = "play"; this.alarmIn = (m.targets[m.r] + 12) * 1000; }
+  clockRound() { const s = this.s, m = s.clock, sh = m.show[m.r]; m.stops = {}; m.res = null; s.lv = `Level ${m.r + 1}`; s.tw = sh ? `Counter hides after ${sh}s` : "Blind round"; s.phase = "play"; this.alarmIn = (m.targets[m.r] + 12) * 1000; }
   clockStop(pid, ms) {
     const s = this.s, m = s.clock;
     if (s.phase !== "play" || pid in m.stops || !Number.isFinite(ms) || ms < 0 || ms > 60000) return;

@@ -11,7 +11,9 @@ export class Bomb {
   bombRound() {
     const s = this.s, m = s.bomb;
     m.holder = shuffle(this.ids())[0]; m.prev = null; m.boom = null;
-    s.phase = "play"; this.alarmIn = 12000 + Math.floor(Math.random() * 18000); // the fuse is the alarm, so passing never resets it
+    const lo = Math.max(6000, 14000 - m.r * 2000), hi = Math.max(14000, 30000 - m.r * 4000); // each round burns faster
+    m.fuse = lo + Math.floor(Math.random() * (hi - lo)); s.tw = m.r ? "Shorter fuse" : null;
+    s.phase = "play"; this.alarmIn = m.fuse; // the fuse is the alarm, so passing never resets it
   }
   bombPass(pid, to) {
     const s = this.s, m = s.bomb;

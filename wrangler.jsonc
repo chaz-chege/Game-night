@@ -1,6 +1,8 @@
 {
   "name": "pamoja",
   "main": "src/worker.js",
+  "workers_dev": true, // keep the old pamoja.chazcxtine.workers.dev link working
+  "routes": [{ "pattern": "naninext.neatkitapp.com", "custom_domain": true }],
   "compatibility_date": "2025-11-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
