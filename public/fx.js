@@ -29,7 +29,9 @@ const HATS = {
   any: "",
 };
 // Everyone gets a face from their name, so it follows them through every game.
-const face = (n) => { const h = hash(n); return `<svg class="face" viewBox="0 0 36 36" aria-hidden="true"><g fill="#221B45" stroke="#221B45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${EYES[h % EYES.length]}<g${/^[02]$/.test(String((h >>> 4) % 5)) ? ' fill="none"' : ""}>${MOUTHS[(h >>> 4) % 5]}</g></g>${HATS[theme]}</svg>`; };
+const ROBOTS = new Set(); // names the computer is playing under, only while somebody plays alone
+const botFace = () => '<svg class="face" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 3v5" stroke="#221B45" stroke-width="2"/><circle cx="18" cy="3.500" r="2.500" fill="#F0444F"/><rect x="6" y="8" width="24" height="20" rx="6" fill="#221B45"/><circle cx="13" cy="16" r="3" fill="#6FE0A6"/><circle cx="23" cy="16" r="3" fill="#6FE0A6"/><path d="M12.500 23h11" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="2 3.500"/></svg>';
+const face = (n) => { if (ROBOTS.has(n)) return botFace(); const h = hash(n); return `<svg class="face" viewBox="0 0 36 36" aria-hidden="true"><g fill="#221B45" stroke="#221B45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${EYES[h % EYES.length]}<g${/^[02]$/.test(String((h >>> 4) % 5)) ? ' fill="none"' : ""}>${MOUTHS[(h >>> 4) % 5]}</g></g>${HATS[theme]}</svg>`; };
 const initial = (n) => face(n);
 const ava = (n, c, cls = "") => `<i class="av ${cls}" style="background:${COLORS[c % COLORS.length]}">${face(n)}</i>`;
 

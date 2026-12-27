@@ -67,7 +67,7 @@ function racers(k, go, v) {
     if (k2.length > 1) { for (const f of ["ps", "pos", "s"]) if (v[f]) v[f] = k2.map((i) => v[f][i]); return go(folk(v.ps)); }
     for (const f of ["pos", "s", "r"]) delete v[f];
   }
-  if (pls().length <= 4) return go(mix(pls()));
+  if (pls().length <= 4) return go(seat());
   let sel = [];
   const draw = () => stage(k, `<div class="bigt">Who is up?</div><p class="say">Tap two, three or four people. Then put the device flat in the middle.</p>${faces(pls(), "t", (p) => sel.includes(p.id))}<div class="row wbtn"><button class="btn big" data-p="rnd">Random four</button><button class="btn primary big" data-p="go" ${sel.length < 2 ? "disabled" : ""}>Ready</button></div>`, {
     t(id) { sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id].slice(-4); draw(); }, rnd() { sel = mix(pls()).slice(0, 4).map((p) => p.id); draw(); }, go: () => go(sel.map(byId)),
@@ -75,21 +75,24 @@ function racers(k, go, v) {
   draw();
 }
 const padsHtml = (ps, mid, tag) => { // one pad per person, with the top row turned round to face the people sitting there
+  if (PT.solo) return `<div class="pads alone"><div class="rivals">${ps.slice(1).map((p, i) => `<div class="rv" data-rv="${i + 1}" style="--c:${COLORS[p.c]}">${pface(p)}<b>${esc(p.n)}</b><span id="ps${i + 1}">${tag}</span></div>`).join("")}</div><div class="mid2">${mid}</div><button class="padb" style="--c:${COLORS[ps[0].c]}" data-pad="0">${pface(ps[0])}<span id="ps0">${tag}</span><span class="key">Space bar</span></button></div>`;
   const cut = ps.length > 2 ? 2 : 1, b = (p, i) => `<button class="padb ${i < cut ? "top" : ""}" style="--c:${COLORS[p.c]};${ps.length === 3 && i === 2 ? "grid-column:1/-1" : ""}" data-pad="${i}">${pface(p)}<span>${esc(p.n)}</span><span id="ps${i}">${tag}</span><span class="key">${KEYS[i].toUpperCase()} key</span></button>`;
   return `<div class="pads ${ps.length > 2 ? "four" : ""}">${ps.slice(0, cut).map(b).join("")}<div class="mid2">${mid}</div>${ps.slice(cut).map((p, i) => b(p, i + cut)).join("")}</div>`;
 };
 
+const padEl = (i) => $(`[data-pad="${i}"],[data-rv="${i}"]`);
 PG.rush = {
   get name() { return skin("rush"); }, get line() { return skin("rush", 1); }, min: 2,
   get how() { return ["Lay the device flat. Two to four people each get their own corner.", `Tap your pad as fast as you can to move your ${RACER[theme][1]}.`, "When the light goes red, stop! Every tap on red drags you back."]; },
   play(v) {
     racers("rush", (ps) => count3("rush", () => {
       const pos = v?.pos || ps.map(() => 0), GOAL = 55, mem = () => keep("rush", { ps: ids(ps), pos }); let green = true, since = performance.now(), done = false;
+      const slow = ps.map(() => 0), press = (i) => acts.pad(i), look = () => ps.forEach((p, i) => p.bot && (slow[i] = Bots.react(PT.lv))); // a computer needs a moment to notice the light, like anybody
       stage("rush", padsHtml(ps, `<div class="lamp go" id="lamp">GO GO GO</div>${ps.map((p, i) => `<div class="lane" style="margin:0"><span class="run" id="rn${i}" style="--p:${pos[i] / GOAL}">${ico("rush")}${pface(p)}</span></div>`).join("")}`, ""), {
         pad(i) {
           if (done) return;
-          if (green) { pos[i]++; Snd.tap(); }
-          else { if (performance.now() - since < 260) return; pos[i] = Math.max(0, pos[i] - 4); Snd.no(); buzz(60); const b = $(`[data-pad="${i}"]`); b.classList.add("out"); setTimeout(() => b.classList.remove("out"), 350); }
+          if (green) { pos[i]++; if (!ps[i].bot) Snd.tap(); }
+          else { if (performance.now() - since < 260) return; pos[i] = Math.max(0, pos[i] - 4); if (!ps[i].bot) { Snd.no(); buzz(60); } const b = padEl(i); b.classList.add("out"); setTimeout(() => b.classList.remove("out"), 350); }
           $("#rn" + i).style.setProperty("--p", pos[i] / GOAL);
           if (pos[i] >= GOAL) {
             done = true; Snd.hit(); const rank = ps.map((p, j) => [p, pos[j]]).sort((a, b) => b[1] - a[1]);
@@ -97,7 +100,8 @@ PG.rush = {
           }
         },
       }, { raw: true });
-      mem(); const flip = () => { mem(); green = !green; since = performance.now(); const l = $("#lamp"); l.className = "lamp " + (green ? "go" : ""); l.textContent = green ? "GO GO GO" : "HANDS OFF"; green ? Snd.beep(0) : Snd.buzz(1); after(green ? 1800 + Math.random() * 2800 : 900 + Math.random() * 1300, flip); };
+      ps.forEach((p, i) => { if (!p.bot) return; look(); const go = () => { const t = performance.now() - since; if (green ? t > slow[i] : t < slow[i]) press(i); if (!done) after(Bots.tapGap(PT.lv), go); }; after(slow[i], go); });
+      mem(); const flip = () => { mem(); green = !green; look(); since = performance.now(); const l = $("#lamp"); l.className = "lamp " + (green ? "go" : ""); l.textContent = green ? "GO GO GO" : "HANDS OFF"; green ? Snd.beep(0) : Snd.buzz(1); after(green ? 1800 + Math.random() * 2800 : 900 + Math.random() * 1300, flip); };
       after(2600 + Math.random() * 1500, flip);
     }), v);
   },
@@ -111,22 +115,23 @@ PG.snap = {
     const [hit, , fakes] = SNAPS[theme];
     racers("snap", (ps) => count3("snap", () => {
       const s = v?.s || ps.map(() => 0), mem = () => keep("snap", { ps: ids(ps), s }); let cur = "", open = false, dry = 0, off = null, done = false;
-      const show = () => {
+      let card = 0; const show = () => {
         const real = dry >= 2 && (Math.random() < 0.3 || dry > 8); dry = real ? 0 : dry + 1;
         cur = real ? hit : any(fakes.filter((f) => f !== cur)); open = true;
         const e = $("#em"); e.textContent = cur; e.classList.remove("zip"); void e.offsetWidth; e.classList.add("zip"); Snd.tick();
+        const mine = ++card; ps.forEach((p, i) => { const ms = p.bot && Bots.slap(PT.lv, real, Math.max(...s)); if (ms) after(ms, () => { if (mine === card) acts.pad(i); }); });
         off = after(Math.max(480, 980 - Math.max(...s) * 90 - Math.random() * 180), show);
       };
       stage("snap", padsHtml(ps, `<div class="bigemo" id="em" style="text-align:center">${hit}</div>`, "0"), {
         // Scores are written in below, because a game that was interrupted does not start from zero.
         pad(i) {
-          if (!open || done) return; const b = $(`[data-pad="${i}"]`), e = $("#em");
+          if (!open || done) return; const b = padEl(i), e = $("#em");
           if (cur === hit) {
             s[i]++; open = false; off?.(); $("#ps" + i).textContent = s[i]; Snd.ding(); const r = b.getBoundingClientRect(); Pop.burst(40, r.left + r.width / 2, r.top + r.height / 2);
             if (s[i] < 5) mem(); // the last point goes straight to the finish
             if (s[i] >= 5) { done = true; const rank = ps.map((p, j) => [p, s[j]]).sort((a, b) => b[1] - a[1]); return after(500, () => finish("snap", `${ps[i].n} has lightning hands`, { [rank[0][0].id]: 3, ...(rank[1][1] > 0 ? { [rank[1][0].id]: 1 } : {}) })); }
             e.innerHTML = `<span class="huge">${esc(ps[i].n)}!</span>`; dry = 0; after(1100, show);
-          } else { s[i] = Math.max(0, s[i] - 1); mem(); $("#ps" + i).textContent = s[i]; Snd.no(); buzz(80); b.classList.add("out"); setTimeout(() => b.classList.remove("out"), 400); }
+          } else { s[i] = Math.max(0, s[i] - 1); mem(); $("#ps" + i).textContent = s[i]; if (!ps[i].bot) { Snd.no(); buzz(80); } b.classList.add("out"); setTimeout(() => b.classList.remove("out"), 400); }
         },
       }, { raw: true });
       s.forEach((n, i) => ($("#ps" + i).textContent = n)); mem(); after(700, show);

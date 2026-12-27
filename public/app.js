@@ -98,6 +98,7 @@ function home() {
   app.innerHTML = `<main><div class="hero">${lights()}${scene()}<button class="quietb" id="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><h1 class="logo" aria-label="Nani Next">${[..."Nani\u00a0Next"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</h1><p class="hi">${THEMES[theme].hi}</p>${theme === "xmas" && !ls.get("snowed") ? '<p class="snowtip">Tap to throw a snowball. Swipe to blow the snow.</p>' : ""}</div>
   <div class="pad"><div class="doors">
     <button class="door" id="one" style="--c:#D62F45;--c2:#8E1829">${ico("oneup")}<span><b>One device</b>Pass it round or put it in the middle.</span></button>
+    <button class="door" id="alone" style="--c:#AD4707;--c2:#6E2C03">${ico("robot")}<span><b>Just me</b>Play against the computer.</span></button>
     <button class="door" id="many" style="--c:#4A3AB8;--c2:#2B2078">${ico("phones")}<span><b>Everyone's phone</b>Join with a code. Secrets, votes and races.</span></button>
     <button class="door" id="tvon" style="--c:#0F7049;--c2:#084A2F">${ico("screen")}<span><b>Phones and a big screen</b>Open this on a tablet or TV. Phones are the controllers.</span></button></div>
   <div><p class="lbl">What are we celebrating?</p>${themeChips()}</div>
@@ -119,7 +120,7 @@ function phones() {
 const GC = { mind: "#2350B8", mlt: "#A3248C", mafia: "#352A66", imp: "#54309B", pick: "#B8480F", wwi: "#0F7049", spec: "#6B2FC4", santa: "#B4232F", mem: "#0B6C86", bomb: "#C93A12", clock: "#1F55CF", act: "#B51E57", rush: "#A81F4E", quiz: "#0A6A78",
   guess: "#1A5FD0", rumble: "#7030BF", freeze: "#0A719C", snap: "#16734E", duel: "#AD4707", five: "#0F7049", draw: "#3D48BE",
   fib: "#8A3B12", clash: "#B51E57", doodle: "#22703A", brawl: "#1E64A8", dip: "#A3248C", hum: "#6B2FC4", chimney: "#243B8C", midnight: "#3B2591", candles: "#B51E57", snakes: "#0F7049", tycoon: "#1A5C8F", tally: "#3A3454", puck: "#8A4A00",
-  panic: "#B4232F", wires: "#243B8C", letters: "#6B2FC4", hot: "#AD4707" };
+  panic: "#B4232F", wires: "#243B8C", letters: "#6B2FC4", hot: "#AD4707", four: "#1A5FD0", dama: "#7A3E12", pairs: "#0B6C86", brain: "#54309B" };
 Object.defineProperty(GC, "rush", { get: () => skin("rush", 2) }); // the race changes colour with its costume
 const GAMES = { mafia: ["Mafia", "", 5], fib: ["Big Fat Fib", "", 3], clash: ["Punchline", "", 3], doodle: ["Doodle Chain", "", 4], get brawl() { return [skin("brawl"), "", 2]; }, snakes: ["Snakes and Ladders", "", 2], tycoon: ["Mtaa Money", "", 2], get rush() { return [skin("rush"), "", 2]; }, quiz: ["Quick Quiz", "", 2], bomb: ["Bomb Pass", "", 3], imp: ["Imposter", "", 3], mlt: ["Most Likely To", "", 3], act: ["Act It Out", "", 3], mem: ["Pair Up", "", 2], clock: ["Stop the Clock", "", 2], wwi: ["Who Wrote It", "", 3], pick: ["Pick a Side", "", 3], spec: ["Spectrum", "", 3], mind: ["Silent Cards", "", 2], tally: ["Scoreboard", "", 2], get santa() { return [skin("santa"), "", 3]; } };
 // Games that shine with a big screen in the room. 2 means it cannot be played without one.
@@ -203,6 +204,7 @@ const playView = () => VIEWS[S.game][S.phase === "over" ? 1 : 0]();
 
 const H = {
   one() { page = "party"; stayAwake(true); ptOpen(); },
+  alone() { page = "party"; stayAwake(true); soEnter(); soHome(); },
   many() { page = "phones"; render(); },
   tvon() { page = "tv"; render(); },
   tvmk() { stayAwake(true); enter(newCode(), true, true); },
@@ -256,7 +258,7 @@ function boot() {
   setTheme(theme);
   if (hash) page = "phones";
   if (saved && (name || ls.get("tv")) && (!hash || hash === saved)) enter(saved, false, !!ls.get("tv"));
-  else { if (!hash && ptSaved()) { page = "party"; ptNow = ptOpen; stayAwake(true); } render(); }
+  else { if (!hash && soNewer()) { page = "party"; ptNow = soHome; soEnter(); stayAwake(true); } else if (!hash && ptSaved()) { page = "party"; ptNow = ptOpen; stayAwake(true); } render(); }
 }
 // Keep one-device games working when the signal drops halfway through the party.
 if ("serviceWorker" in navigator && location.protocol === "https:" && parent === window) navigator.serviceWorker.register("/sw.js").catch(() => {});

@@ -12,8 +12,10 @@
 //   pls()                   the people who are here. Somebody on a break keeps their points in PT.players.
 //   pnow()                  a clock that stops while the page is out of sight. Use it for anything timed.
 const PG = {};
-const PT = (() => { try { return JSON.parse(ls.get("party")) || null; } catch { return null; } })() || { players: [] };
-const ptSave = () => ls.set("party", JSON.stringify(PT));
+let PT = (() => { try { return JSON.parse(ls.get("party")) || null; } catch { return null; } })() || { players: [] };
+const ptSave = () => (PT.solo ? soSave() : ls.set("party", JSON.stringify(PT))); // playing alone swaps in its own players, so family scores are never touched. See solo.js
+const saveKey = () => (PT.solo ? "sgame" : "game");
+const seat = () => (PT.solo ? pls() : mix(pls())); // playing order. Alone, you always go first
 const pls = () => PT.players.filter((p) => !p.away);
 const here = (l) => l.filter((p) => !p.away);
 const team = (t) => pls().filter((p) => p.t === t);
@@ -32,9 +34,9 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) goneAt ||= performance.now();
   else if (goneAt) { gone += performance.now() - goneAt; goneAt = 0; for (const f of onBack.splice(0)) f(); }
 });
-const keep = (k, d) => ls.set("game", JSON.stringify({ k, d, at: Date.now(), th: theme, opt: PG[k].opt }));
-const drop = () => ls.set("game", "");
-const ptSaved = () => { try { const g = JSON.parse(ls.get("game")); return g && PG[g.k] && Date.now() - g.at < 12 * 3600e3 && pls().length > 1 ? g : null; } catch { return null; } };
+const keep = (k, d) => ls.set(saveKey(), JSON.stringify({ k, d, at: Date.now(), th: theme, opt: PG[k].opt, bots: PT.players.length - 1, lv: PT.lv }));
+const drop = () => ls.set(saveKey(), "");
+const ptSaved = () => { try { const g = JSON.parse(ls.get(saveKey())); return g && PG[g.k] && Date.now() - g.at < 12 * 3600e3 && pls().length > 1 ? g : null; } catch { return null; } };
 function ptResume() {
   const g = ptSaved(); if (!g) return ptHome();
   if (g.th !== theme) setTheme(g.th); PG[g.k].opt = g.opt;
@@ -47,6 +49,7 @@ const ids = (ps) => ps.map((p) => p.id), folk = (l) => l.map((id) => { const p =
 const after = (ms, f) => { let off = false; const go = () => { if (off) return; if (document.hidden) onBack.push(go); else f(); }, i = setTimeout(go, ms); onStop(() => { off = true; clearTimeout(i); }); return () => { off = true; clearTimeout(i); }; }
 
 const CUP = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 11h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/></svg>', TWO = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5a6.5 6.5 0 0 1 3 5.5"/></svg>';
+const PAUSE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
 const iconBtns = (quit) => `<button data-p="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><button data-p="${quit[0]}">${quit[1]}</button>`;
 function paint(cls, html, a, keepY) {
   halt(); acts = a || {};
@@ -56,7 +59,7 @@ function paint(cls, html, a, keepY) {
 function stage(k, html, a = {}, o = {}) {
   ptNow = null;
   document.body.style.setProperty("--gc", o.color || GC[k]);
-  paint("stage " + (o.cls || ""), `<header><span class="brand">${esc(o.title || PG[k]?.name || "Nani Next")}</span>${o.bare ? "" : `<button data-p="who" aria-label="Pause, players and rules">${TWO}</button>`}${iconBtns(["quit", "Quit"])}</header>${o.raw ? html : `<div class="stagewrap">${html}</div>`}`, a);
+  paint("stage " + (o.cls || ""), `<header><span class="brand">${esc(o.title || PG[k]?.name || "Nani Next")}</span>${o.bare ? "" : `<button data-p="who" aria-label="${PT.solo ? "Pause and rules" : "Pause, players and rules"}">${PT.solo ? PAUSE : TWO}</button>`}${iconBtns(["quit", "Quit"])}</header>${o.raw ? html : `<div class="stagewrap">${html}</div>`}`, a);
 }
 app0();
 function app0() {
@@ -69,7 +72,7 @@ function app0() {
   // Pads answer on touch, not release, and several fingers can play at once.
   root.addEventListener("pointerdown", (e) => { const b = e.target.closest("[data-pad]"); if (b && acts.pad) { e.preventDefault(); padHit(+b.dataset.pad); } });
   root.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-pad],.peek,canvas")) e.preventDefault(); });
-  addEventListener("keydown", (e) => { const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0 && !e.repeat && acts.pad && page === "party" && $(`[data-pad="${i}"]`)) padHit(i); });
+  addEventListener("keydown", (e) => { const i = PT.solo && [" ", ...KEYS].includes(e.key.toLowerCase()) ? 0 : KEYS.indexOf(e.key.toLowerCase()); if (i >= 0 && !e.repeat && acts.pad && page === "party" && $(`[data-pad="${i}"]`)) { e.preventDefault(); padHit(i); } });
 }
 const KEYS = ["q", "p", "z", "m"];
 function padHit(i) { const b = $(`[data-pad="${i}"]`); if (!b) return; b.classList.add("dn"); setTimeout(() => b.classList.remove("dn"), 90); acts.pad(i); }
@@ -78,7 +81,7 @@ const BASE = {
   quit() { if (Date.now() - quitAt < 2500) { drop(); ptHome(); } else { quitAt = Date.now(); toast("Tap Quit again to leave this game"); } },
   shelf: () => { drop(); ptHome(); },
   who() { if (!ptSaved()) queued = onK; ptSetup(); }, // in the middle of a game this pauses it
-  out() { halt(); page = "home"; stayAwake(false); render(); },
+  out() { halt(); soLeave(); page = "home"; stayAwake(false); render(); },
   open: (k) => ptIntro(k),
 };
 
@@ -101,6 +104,7 @@ function count3(k, go, word = "GO!") {
 }
 // "Pass it to..." screen before a turn.
 function passTo(k, p, line, go, btn = "I'm ready") {
+  if (PT.solo) return go(); // nobody to pass it to
   stage(k, `<p class="say">Hand it to</p><div class="wob">${pface(p, "xl")}</div><div class="huge">${esc(p.n)}</div><p class="say">${line}</p><button class="btn primary big wbtn" data-p="go">${btn}</button>`, { go });
 }
 // Hold to look, let go to hide. Used wherever one device has to keep a secret.
@@ -124,6 +128,7 @@ const turns = (v) => { const q = v ? v.q.map(folk) : [0, 1].map((t) => mix(team(
 // ---------- finishing a game ----------
 // points: { playerId: n }. rows: optional [player, text] lines to show.
 function finish(k, title, points, rows) {
+  if (PT.solo) return soEnd(k, points, rows);
   for (const [id, n] of Object.entries(points)) { const p = byId(id); if (p) p.s = (p.s || 0) + n; }
   for (const p of PT.players) delete p.mid;
   PT.at = Date.now(); PT.g = (PT.g || 0) + 1; ptSave(); drop(); lastKey = k; onK = null;
@@ -164,6 +169,7 @@ function stepOut(p, free) {
 function comeBack(p) { delete p.away; delete p.mid; ptSave(); Snd.ding(); toast(`${p.n} is back${p.s ? " with " + p.s + " points" : ""}`); return true; }
 // Who is playing. Opened in the middle of a game, it is also the pause screen, with the rules.
 function ptSetup() {
+  if (PT.solo) return soPause();
   halt(); ptNow = ptSetup;
   const n = pls().length, mid = ptSaved(), off = PT.players.filter((p) => p.away), g = mid && PG[mid.k];
   paint("wide", `<header><span class="brand">${mid ? "Paused" : "Who is playing?"}</span>${iconBtns(mid ? ["resume", "Back to the game"] : n >= 2 ? ["shelf", "Back"] : ["out", "Back"])}</header><main>
@@ -191,6 +197,7 @@ $("#app").addEventListener("click", (e) => { const b = e.target.closest("[data-j
 const SHELVES = [["Under pressure", ["bomb", "panic", "letters", "wires", "hot"]], ["Sneaky and silly", ["mafia", "imp", "mlt", "dip", "santa"]], ["Get loud", ["guess", "rumble", "hum", "five", "quiz"]], ["Round the table", ["snakes", "tycoon", "puck", "tally"]], ["Get moving", ["freeze", "duel", "draw"]], ["Fastest fingers", ["rush", "snap"]]];
 const shelvesNow = () => { const own = Object.keys(PG).filter(special); return [...(own.length ? [[theme === "bday" ? "Only at birthdays" : "Only at " + THEMES[theme].name, own]] : []), ...SHELVES.map(([t, ks]) => [t, ks.filter(inSeason)])]; };
 function ptHome() {
+  if (PT.solo) return soHome();
   queued = null; onK = null; Ear.shut(); // leaving any game switches the microphone off
   if (pls().length < 2) return ptSetup();
   ptNow = ptHome;
@@ -203,7 +210,7 @@ function ptHome() {
   ${shelvesNow().map(([t, ks]) => `<h2 class="sec">${t}</h2><div class="shelf">${ks.map(ptTile).join("")}</div>`).join("")}${pastNights()}</main>`, { brk(id) { const p = byId(id); if (p.away ? comeBack(p) : stepOut(p)) ptHome(); }, who: ptSetup, crown: ptCrown, lucky: ptLucky });
 }
 function ptLucky() {
-  const ks = Object.keys(PG).filter((k) => PG[k].min <= pls().length && k !== lastKey && inSeason(k) && !["santa", "tally"].includes(k)), end = any(ks);
+  const ks = Object.keys(PG).filter((k) => !PG[k].alone && PG[k].min <= pls().length && k !== lastKey && inSeason(k) && !["santa", "tally"].includes(k)), end = any(ks);
   let i = 0, gap = 70; const tiles = [...document.querySelectorAll(".tile")]; acts = {};
   const hop = () => {
     const k = i > 17 ? end : any(ks);
@@ -214,6 +221,7 @@ function ptLucky() {
   hop();
 }
 function ptIntro(k) {
+  if (PT.solo) return soIntro(k);
   const g = PG[k];
   if (pls().length < g.min) { queued = k; ptSetup(); return toast(`${g.name} needs ${g.min} players`); }
   if (g.teams && (!team(0).length || !team(1).length)) { queued = k; ptSetup(); return toast("Put somebody in each team"); }

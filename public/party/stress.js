@@ -1,7 +1,7 @@
 // Under pressure: a clock, one simple rule, and everybody watching. Pass the Bomb is in arcade.js.
 
 // Everyone still in. If only one is left because people stepped out, they win on the spot.
-const stillIn = (k, v) => { const l = v ? here(folk(v.alive)) : mix(pls()); if (l.length > 1) return l; const w = l[0] || pls()[0]; finish(k, `${w.n} is the last one left!`, { [w.id]: 3 }); };
+const stillIn = (k, v) => { const l = v ? here(folk(v.alive)) : k === "panic" ? seat() : mix(pls()); if (l.length > 1) return l; const w = l[0] || pls()[0]; finish(k, `${w.n} is the last one left!`, { [w.id]: 3 }); };
 const lastOne = (k, w, second) => finish(k, `${w.n} is the last one left!`, { ...Object.fromEntries(second.map((p) => [p.id, 1])), [w.id]: 3 });
 
 // ---------- Panic Button ----------
@@ -16,12 +16,21 @@ PG.panic = {
     const turn = () => {
       keep("panic", { alive: ids(alive), q: ids(q), lost: ids(lost), r });
       if (!q.length) return tally();
+      if (q[0].bot) return watch(q[0]);
       passTo("panic", q[0], r > 2 ? `Round ${r}. Watch out for OPPOSITE.` : `Round ${r}. Follow every order.`, () => count3("panic", run));
+    };
+    const safe = (p) => { q.shift(); keep("panic", { alive: ids(alive), q: ids(q), lost: ids(lost), r }); Snd.ding(); Pop.burst(40); stage("panic", `<div class="heroart">${ico("panic")}</div><div class="bigt">${esc(p.n)} survives!</div><button class="btn primary big wbtn" data-p="go">${q.length ? "Next up" : "See who is left"}</button>`, { go: turn }); if (PT.solo && q.length) after(1100, turn); };
+    // The computer gets the same number of orders. They flash past so you are not left waiting.
+    const watch = (p) => {
+      const total = Math.min(10, 5 + r), f = Bots.crack(PT.lv, r, total); let n = 0;
+      stage("panic", `${pface(p, "xl")}<div class="bigt">${esc(p.n)}'s turn</div><div class="huge" id="wo"></div><p class="say" id="wn"></p>`);
+      const step = () => { if (n && n === f) return out(p, `Wrong move on order ${n} of ${total}.`); if (n >= total) return safe(p); n++; $("#wo").textContent = ORDERS[any(Object.keys(ORDERS))][1]; $("#wn").textContent = `${n} of ${total}`; Snd.tick(); after(330, step); };
+      after(600, step);
     };
     const run = () => {
       const p = q[0], total = Math.min(10, 5 + r), win = Math.max(700, 2300 * 0.8 ** (r - 1)); let n = 0, was = "";
       const next = () => {
-        if (n >= total) { q.shift(); keep("panic", { alive: ids(alive), q: ids(q), lost: ids(lost), r }); Snd.ding(); Pop.burst(40); return stage("panic", `<div class="heroart">${ico("panic")}</div><div class="bigt">${esc(p.n)} survives!</div><button class="btn primary big wbtn" data-p="go">${q.length ? "Next up" : "See who is left"}</button>`, { go: turn }); }
+        if (n >= total) return safe(p);
         n++; let o; do o = any(Object.keys(ORDERS)); while (o === was); was = o;
         const flip = r > 2 && WAYS[o] && Math.random() < 0.45, want = flip ? WAYS[o][2] : o, ms = o === "off" ? Math.min(1300, win) : win + (o === "hold" ? 450 : o === "two" ? 200 : 0);
         stage("panic", `${TM}<div class="order ${o === "off" ? "off" : flip ? "flip" : ""}" id="od"><span class="bigemo">${flip ? "🔄" : ORDERS[o][1]}</span>${flip ? "<b>OPPOSITE OF</b>" : ""}<div class="huge">${ORDERS[o][0]}</div><small>${n} of ${total}</small></div>`, { hush: true }, { color: o === "off" ? "#3A3454" : any(["#B4232F", "#1A5FD0", "#7030BF", "#0F7049", "#AD4707"]) });
@@ -69,8 +78,9 @@ PG.wires = {
     const mem = () => keep("wires", { alive: ids(alive), p: p.id, b });
     // A whole number of turns each, so nobody is more likely to get the live one.
     const arm = () => { const n = alive.length > 8 ? 8 : alive.length * Math.floor(8 / alive.length); b = { live: Math.floor(Math.random() * n), n, cut: [] }; };
-    const turn = () => { mem(); const left = b.n - b.cut.length; passTo("wires", p, left === 1 ? "One wire left. Oh dear." : `${left} wires left. One is live.`, cutting, "Give me the cutters"); };
+    const turn = () => { mem(); const left = b.n - b.cut.length; if (p.bot) return botCut(); passTo("wires", p, left === 1 ? "One wire left. Oh dear." : `${left} wires left. One is live.`, cutting, "Give me the cutters"); };
     const board = (pick = -1) => `<div class="wires">${WIRES.slice(0, b.n).map(([n, c], i) => `<button class="wire ${b.cut.includes(i) ? "cut" : ""} ${pick === i ? "pick" : ""}" style="--c:${c}" data-p="cut" data-x="${i}" aria-label="${n} wire${b.cut.includes(i) ? ", already cut" : ""}" ${b.cut.includes(i) || pick >= 0 ? "disabled" : ""}><i></i><i></i></button>`).join("")}</div>`;
+    const botCut = () => { stage("wires", `<div class="turnp">${pface(p, "l")}<div class="bigt">${esc(p.n)} is choosing...</div></div>${board()}`, { hush: true, cut() {} }); after(900 + Math.random() * 1300, () => snip(any([...Array(b.n).keys()].filter((i) => !b.cut.includes(i))))); };
     const cutting = () => {
       stage("wires", `${TM}<div class="bigt">Cut one, ${esc(p.n)}!</div>${board()}<div class="tnum" id="tn">8</div>`, { cut: (i) => snip(+i), hush: true });
       clock(8, () => { toast("Too slow! The bomb picked for you"); snip(any([...Array(b.n).keys()].filter((i) => !b.cut.includes(i)))); }, { hot: 8 });
@@ -80,11 +90,11 @@ PG.wires = {
       after(1600, () => {
         if (i === b.live) return boom();
         b.cut.push(i); const was = p; p = alive[(alive.indexOf(p) + 1) % alive.length]; mem(); Snd.ding();
-        stage("wires", `<div class="bigt">Safe!</div>${board()}<p class="say">${esc(was.n)} lives. ${b.n - b.cut.length === 1 ? "One wire left..." : ""}</p><button class="btn primary big wbtn" data-p="go">Pass it to ${esc(p.n)}</button>`, { go: turn });
+        stage("wires", `<div class="bigt">Safe!</div>${board()}<p class="say">${esc(was.n)} lives. ${b.n - b.cut.length === 1 ? "One wire left..." : ""}</p><button class="btn primary big wbtn" data-p="go">${PT.solo ? (p.bot ? "Next" : "My turn") : "Pass it to " + esc(p.n)}</button>`, { go: turn }); if (p.bot) after(1300, turn);
       });
     };
     const boom = () => {
-      const was = p, i = alive.indexOf(p); alive = alive.filter((x) => x !== p); Snd.boom(); buzz([400, 80, 300]);
+      const was = p, i = alive.indexOf(p); alive = PT.solo && !was.bot ? [alive[(i + 1) % alive.length]] : alive.filter((x) => x !== p); Snd.boom(); buzz([400, 80, 300]); // alone, it is over once you are out
       if (alive.length > 1) { p = alive[i % alive.length]; arm(); mem(); }
       stage("wires", `<div class="bomb boom">${ico("boom")}</div><div class="huge">BOOM!</div><p class="say">${esc(was.n)} cut the live one.</p><button class="btn primary big wbtn" data-p="go">${alive.length > 1 ? "Bring a new bomb" : "Who is left?"}</button>`, { go: () => (alive.length > 1 ? turn() : lastOne("wires", alive[0], [was])), shelf: BASE.shelf }, { cls: "blast", color: "#8C1D08" }); blast();
       if (alive.length === 1) after(2600, () => lastOne("wires", alive[0], [was]));

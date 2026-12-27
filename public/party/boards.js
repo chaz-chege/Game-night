@@ -1,13 +1,14 @@
 // Board games on one device, plus Sling Puck and the scoreboard. The rules and pictures are in games/boards.js and games/boardui.js.
-const soloCtx = (s, g) => ({ name: (id) => byId(id)?.n || "?", c: (id) => byId(id)?.c || 0, me: Boards[g].turn(s), solo: true, btn: (a, l, c = "") => `<button class="btn ${c}" data-p="mv" data-x="${a}">${l}</button>` });
+const soloCtx = (s, g) => ({ name: (id) => byId(id)?.n || "?", c: (id) => byId(id)?.c || 0, me: byId(Boards[g].turn(s))?.bot ? null : Boards[g].turn(s), solo: !byId(Boards[g].turn(s))?.bot, btn: (a, l, c = "") => `<button class="btn ${c}" data-p="mv" data-x="${a}">${l}</button>` });
 function boardSolo(g, title, v) {
   const go = (ps) => {
     const s = v?.s || Boards[g].make(ps.map((p) => p.id)); let on = true, busy = false;
     const draw = (before) => {
       for (let k = 0; k < 40 && !Boards[g].over(s) && byId(Boards[g].turn(s))?.away; k++) Boards[g].pass(s);
       keep(g, { ps: ids(ps), s });
-      const x = soloCtx(s, g), act = () => { busy = false; if (Boards[g].over(s)) { const sc = Boards[g].score(s); return after(900, () => finish(g, title(leaders(sc)), places(sc), [...ps].sort((a, b) => sc[b.id] - sc[a.id]).map((p) => [p, sc[p.id]]))); } const e = $("#bact"); if (e) e.innerHTML = bdPanel(g, s, x); };
-      stage(g, bdShell(g, s, x), { mv(a) { if (busy) return; const was = { ...s.pos }; if (Boards[g].act(s, Boards[g].turn(s), { a })) { busy = true; draw(was); } } }, { cls: "boardy" });
+      const move = (a) => { if (busy) return; const was = { ...s.pos }; if (Boards[g].act(s, Boards[g].turn(s), { a })) { busy = true; draw(was); } };
+      const x = soloCtx(s, g), act = () => { busy = false; if (Boards[g].over(s) || (PT.solo && s.out?.me)) { const sc = Boards[g].score(s); return after(900, () => finish(g, title(leaders(sc)), places(sc), [...ps].sort((a, b) => sc[b.id] - sc[a.id]).map((p) => [p, sc[p.id]]))); } const e = $("#bact"); if (e) e.innerHTML = bdPanel(g, s, x); if (byId(Boards[g].turn(s))?.bot) after(s.stage === "choose" ? 1100 : 650, () => move(g === "tycoon" ? Bots.deal(s, s.order[s.at], PT.lv) : "roll")); };
+      stage(g, bdShell(g, s, x), { mv: (a) => { if (!byId(Boards[g].turn(s))?.bot) move(a); } }, { cls: "boardy" });
       on = true; const mine = $(".bwrap"); onStop(() => (on = false)); BD[g].place(app, before || s.pos, false);
       if (!before) return act(); bdPlay(g, app, before, s, x, () => mine.isConnected).then(() => { if (mine.isConnected) act(); });
     };
@@ -56,21 +57,28 @@ PG.puck = {
   name: "Sling Puck", line: "Fling every disc to their side.", min: 2,
   how: ["Lay the device flat between two people, one at each end.", "Pull a disc back, let go, and shoot it through the gap in the wall. No taking turns!", "Clear every disc off your side to win. The winner stays on for the next challenger."],
   play(v) {
-    const line = v ? folk(v.line) : mix(pls()), wins = v?.wins || Object.fromEntries(line.map((p) => [p.id, 0])), total = pls().length === 2 ? 3 : Math.min(8, pls().length - 1 + (pls().length < 4 ? 1 : 0)); let n = v?.n || 0, a = v ? byId(v.a) : line.shift(), b = v ? byId(v.b) : line.shift(), left = v?.d; // left = a table that was abandoned halfway
+    const line = v ? folk(v.line) : PT.solo ? [...pls()].reverse() : mix(pls()), wins = v?.wins || Object.fromEntries(line.map((p) => [p.id, 0])), total = pls().length === 2 ? 3 : Math.min(8, pls().length - 1 + (pls().length < 4 ? 1 : 0)); let n = v?.n || 0, a = v ? byId(v.a) : line.shift(), b = v ? byId(v.b) : line.shift(), left = v?.d; // left = a table that was abandoned halfway
     if (v) { // the queue closes up around anyone who left, and newcomers join the back
       for (const p of pls()) if (![...line, a, b].includes(p)) { line.push(p); wins[p.id] ||= 0; }
       line.splice(0, 99, ...here(line)); if (a.away && line.length) { a = line.shift(); left = null; } if (b.away && line.length) { b = line.shift(); left = null; }
     }
     const mem = (d) => keep("puck", { line: ids(line), wins, n, a: a.id, b: b.id, d }), end = () => { const t = leaders(wins); finish("puck", `${joinN(t)} ${t.length > 1 ? "rule" : "rules"} the table`, places(wins)); };
-    const intro = () => stage("puck", `<p class="say">Match ${n + 1} of ${total}</p><div class="vs"><div>${pface(a, "xl")}${esc(a.n)}</div><div class="huge">VS</div><div>${pface(b, "xl")}${esc(b.n)}</div></div><p class="say">Sit at opposite ends of the device.</p><button class="btn primary big wbtn" data-p="go">Ready</button>`, { go: () => count3("puck", match) });
-    const won = (w, l) => { wins[w.id]++; n++; if (n < total && line.length) { line.push(l); a = w; b = line.shift(); } mem(); Snd.fanfare(); Pop.party(); const next = () => (n >= total ? end() : intro()); stage("puck", `<div class="trophy">${pface(w, "xl")}</div><div class="huge">${esc(w.n)}!</div><button class="btn primary big wbtn" data-p="go">${n >= total ? "Final result" : "Next match"}</button>`, { go: next }); };
+    const intro = () => stage("puck", `<p class="say">Match ${n + 1} of ${total}</p><div class="vs"><div>${pface(a, "xl")}${esc(a.n)}</div><div class="huge">VS</div><div>${pface(b, "xl")}${esc(b.n)}</div></div><p class="say">${PT.solo ? "Your end is the bottom. First to two." : "Sit at opposite ends of the device."}</p><button class="btn primary big wbtn" data-p="go">Ready</button>`, { go: () => count3("puck", match) });
+    const won = (w, l) => { wins[w.id]++; n++; if (PT.solo && wins[w.id] === 2) return end(); if (n < total && line.length) { line.push(l); a = w; b = line.shift(); } mem(); Snd.fanfare(); Pop.party(); const next = () => (n >= total ? end() : intro()); stage("puck", `<div class="trophy">${pface(w, "xl")}</div><div class="huge">${esc(w.n)}!</div><button class="btn primary big wbtn" data-p="go">${n >= total ? "Final result" : "Next match"}</button>`, { go: next }); };
     const match = () => {
       const d = left?.map((p) => ({ ...p, vx: 0, vy: 0, held: null })) || [0, 1].flatMap((h) => Array.from({ length: 5 }, (_, i) => ({ home: h, x: 100 + i * 100, y: h ? SPH - 130 - (i % 2) * 80 : 130 + (i % 2) * 80, vx: 0, vy: 0, held: null }))); let last = performance.now(), dead = false, clear = 0; left = null;
       stage("puck", `<div class="tablebox"><canvas class="table" width="${SPW}" height="${SPH}"></canvas></div>`, {}, { raw: true, cls: "pucky" }); every(1000, () => mem(d.map((p) => ({ home: p.home, x: Math.round(p.x), y: Math.round(p.y) })))); onStop(() => (dead = true));
       const c = $("canvas.table"), x = c.getContext("2d"), hands = {}, at = (e) => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * SPW, ((e.clientY - r.top) / r.height) * SPH]; };
-      c.onpointerdown = (e) => { e.preventDefault(); const [px, py] = at(e), near = d.filter((p) => p.held == null && spSide(p) === (py > SPH / 2 ? 1 : 0)).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py))[0]; if (!near || Math.hypot(near.x - px, near.y - py) > 80) return; c.setPointerCapture?.(e.pointerId); near.held = e.pointerId; near.vx = near.vy = 0; hands[e.pointerId] = { p: near, ox: near.x, oy: near.y, px, py }; };
+      c.onpointerdown = (e) => { e.preventDefault(); const [px, py] = at(e); if (PT.solo && py < SPH / 2) return; const near = d.filter((p) => p.held == null && spSide(p) === (py > SPH / 2 ? 1 : 0)).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py))[0]; if (!near || Math.hypot(near.x - px, near.y - py) > 80) return; c.setPointerCapture?.(e.pointerId); near.held = e.pointerId; near.vx = near.vy = 0; hands[e.pointerId] = { p: near, ox: near.x, oy: near.y, px, py }; };
       c.onpointermove = (e) => { const h = hands[e.pointerId]; if (!h) return; const [px, py] = at(e); let dx = px - h.px, dy = py - h.py; const L = Math.hypot(dx, dy), k = L > 130 ? 130 / L : 1, top = h.p.home0 ?? spSide({ y: h.oy }); h.p.x = Math.max(SPR, Math.min(SPW - SPR, h.ox + dx * k)); h.p.y = top ? Math.max(SPH / 2 + 60, Math.min(SPH - SPR, h.oy + dy * k)) : Math.min(SPH / 2 - 60, Math.max(SPR, h.oy + dy * k)); h.dx = dx * k; h.dy = dy * k; };
       c.onpointerup = c.onpointercancel = (e) => { const h = hands[e.pointerId]; if (!h) return; delete hands[e.pointerId]; h.p.held = null; if (Math.hypot(h.dx || 0, h.dy || 0) > 8) { h.p.vx = -h.dx * 13; h.p.vy = -h.dy * 13; Snd.pop(); buzz(12); } };
+      // The computer pulls a disc back where you can see it, then lets go.
+      const shoot = () => {
+        const k = Bots.sling(d, PT.lv, SPW, SPH, SPR); after(Bots.slingGap(PT.lv), shoot); if (!k || hands.cpu) return;
+        const p = d[k.i], t0 = pnow(), h = (hands.cpu = { p, ox: p.x, oy: p.y, dx: 0, dy: 0 }); p.held = "cpu"; p.vx = p.vy = 0;
+        const stop = every(16, () => { const t = Math.min(1, (pnow() - t0) / 260); h.dx = k.dx * t; h.dy = k.dy * t; p.x = Math.max(SPR, Math.min(SPW - SPR, h.ox + h.dx)); p.y = Math.min(SPH / 2 - 60, Math.max(SPR, h.oy + h.dy)); if (t < 1) return; stop(); delete hands.cpu; p.held = null; p.vx = -k.dx * 13; p.vy = -k.dy * 13; Snd.pop(); });
+      };
+      if (a.bot) after(Bots.slingGap(PT.lv) + 500, shoot);
       const loop = (now) => {
         if (dead) return; let dt = Math.min(0.05, (now - last) / 1000); last = now; for (; dt > 0; dt -= 0.004) spStep(d, Math.min(dt, 0.004));
         const wd = THEMES[theme].bits; x.fillStyle = "#E9B872"; x.fillRect(0, 0, SPW, SPH); x.fillStyle = "rgba(120,60,10,.12)"; for (let i = 0; i < 6; i++) x.fillRect(i * 100 + 46, 0, 6, SPH);

@@ -2,6 +2,7 @@
 import { fresh } from "../src/games/util.js";
 import { register } from "node:module";
 import assert from "node:assert/strict";
+import "../public/games/bots.js";
 register("./loader.mjs", import.meta.url);
 globalThis.WebSocketRequestResponsePair = class {};
 const { Room } = await import("../src/worker.js");
@@ -445,10 +446,33 @@ Object.assign(tests, {
     const s = {}, list = Array.from({ length: 20 }, (_, i) => "q" + i), got = []; for (let i = 0; i < 5; i++) got.push(...fresh(s, "k", list, 4));
     assert.equal(new Set(got).size, 20); const more = fresh(s, "k", list, 8); assert.equal(new Set(more).size, 8); assert.ok(!more.some((x) => got.slice(-5).includes(x))); assert.equal(fresh({}, "k", ["a", "b"], 5).length, 2);
   },
+  "the computer plays by the rules at every level"() {
+    const { four, draughts, pairs, sling, deal } = globalThis.Bots;
+    for (const lv of [0, 1, 2]) {
+      const b = four.make(); let p = 1; for (let n = 0; n < 42; n++) { const c = four.pick(b, p, lv), i = four.drop(b, c); assert.ok(i >= 0 && !b[i]); b[i] = p; if (four.won(b, i)) break; p = 3 - p; }
+      let d = draughts.make(), side = 1; for (let n = 0; n < 30; n++) { const m = draughts.pick(d, side, lv); if (!m) break; assert.ok(draughts.moves(d, side).some((x) => x.path.join() === m.path.join())); d = draughts.play(d, m); side = -side; }
+      const down = [0, 1, 2, 3], one = pairs.first({}, down), two = pairs.second({}, down, one, "x"); assert.ok(down.includes(one) && down.includes(two) && one !== two);
+      const k = sling([{ x: 100, y: 130, vx: 0, vy: 0, held: null }, { x: 300, y: 900, vx: 0, vy: 0, held: null }], lv, 600, 1000, 34); assert.equal(k.i, 0); assert.ok(Math.hypot(k.dx, k.dy) <= 130);
+      const s = Boards.tycoon.make(["a", "b"]); for (let n = 0; n < 200 && !s.done; n++) assert.ok(Boards.tycoon.act(s, s.order[s.at], { a: deal(s, s.order[s.at], lv) })); assert.ok(s.done);
+    }
+    assert.equal(sling([{ x: 300, y: 900, vx: 0, vy: 0, held: null }], 2, 600, 1000, 34), null);
+  },
+  "the computer takes a win and blocks a loss"() {
+    const { four } = globalThis.Bots;
+    for (const lv of [1, 2]) { const b = four.make(); b[35] = b[36] = b[37] = 2; assert.equal(four.pick(b, 2, lv), 3); assert.equal(four.pick(b, 1, lv), 3); b[31] = b[32] = 1; assert.equal(four.pick(b, 2, lv), 3); }
+  },
+  "draughts: taking is compulsory, chains count, and a new king stops"() {
+    const { draughts } = globalThis.Bots, at = (o) => { const b = Array(64).fill(0); for (const [i, v] of Object.entries(o)) b[i] = v; return b; };
+    assert.equal(draughts.make().filter((x) => x === 1).length, 12); assert.equal(draughts.moves(draughts.make(), 1).length, 7);
+    let m = draughts.moves(at({ 42: 1, 33: -1, 17: -1, 62: 1 }), 1); assert.equal(m.length, 1); assert.deepEqual(m[0].path, [42, 24, 10]); assert.equal(draughts.play(at({ 42: 1, 33: -1, 17: -1 }), m[0]).filter((x) => x < 0).length, 0);
+    m = draughts.moves(at({ 19: 1, 10: -1, 12: -1 }), 1); assert.ok(m.every((x) => x.cap.length === 1)); assert.equal(draughts.play(at({ 19: 1, 10: -1 }), m.find((x) => x.path[1] === 1))[1], 2);
+    assert.equal(draughts.moves(at({ 28: 2 }), 1).length, 4); assert.equal(draughts.moves(at({ 28: 1 }), 1).length, 2); assert.equal(draughts.moves(at({ 28: 1 }), -1).length, 0);
+  },
   "every bank entry is usable"() {
     const B = globalThis.BANK, all = (o) => Object.values(o).flat();
     for (const o of [B.words, B.cats, B.threes, B.points, B.dares, B.songs, B.grill]) for (const [k, l] of Object.entries(o)) { assert.equal(new Set(l).size, l.length, k); assert.ok(l.every((x) => x && x === x.trim()), k); }
     for (const d of all(B.duels)) assert.ok(d.length === 3 && +d[2] > 5, d[0]); for (const f of [...B.facts, ...B.xfacts]) assert.ok(f.length === 2 && f[0].endsWith("?") && f[1], f[0]);
+    for (const q of B.quick) { assert.ok(q.length === 5 || ["xmas", "ny", "bday"].includes(q[5]), q[0]); assert.equal(new Set(q.slice(1, 5)).size, 4, q[0]); }
   },
 });
 let bad = 0;
