@@ -1,6 +1,6 @@
 // How to play, in plain words. Used on the home screen, in the lobby, and behind the Rules button during a game.
 const RULES = {
-  mind: { title: "Pamoja", tag: "A silent card game for the whole team.", steps: [
+  mind: { title: "Silent Cards", tag: "A silent card game for the whole team.", steps: [
     "Everyone gets cards numbered 1 to 100. No talking, no signals.",
     "Play your lowest card when the moment feels right. Together you must play all cards from lowest to highest.",
     "If someone still holds a lower card than the one just played, the team loses a life and those cards are shown.",

@@ -1,4 +1,4 @@
-// Pamoja screens: hand, pile, reveal overlay, end.
+// Silent Cards screens: hand, pile, reveal overlay, end.
 function game() {
   const shake = S.phase === "reveal" && P.phase !== "reveal", pop = S.top != null && S.top !== P.top, [h0, ...rest] = S.hand;
   app.innerHTML = `${bar()}<main class="${shake ? "shake" : ""}">

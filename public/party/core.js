@@ -56,7 +56,7 @@ function paint(cls, html, a, keepY) {
 function stage(k, html, a = {}, o = {}) {
   ptNow = null;
   document.body.style.setProperty("--gc", o.color || GC[k]);
-  paint("stage " + (o.cls || ""), `<header><span class="brand">${esc(o.title || PG[k]?.name || "Pamoja")}</span>${o.bare ? "" : `<button data-p="who" aria-label="Pause, players and rules">${TWO}</button>`}${iconBtns(["quit", "Quit"])}</header>${o.raw ? html : `<div class="stagewrap">${html}</div>`}`, a);
+  paint("stage " + (o.cls || ""), `<header><span class="brand">${esc(o.title || PG[k]?.name || "Nani Next")}</span>${o.bare ? "" : `<button data-p="who" aria-label="Pause, players and rules">${TWO}</button>`}${iconBtns(["quit", "Quit"])}</header>${o.raw ? html : `<div class="stagewrap">${html}</div>`}`, a);
 }
 app0();
 function app0() {
@@ -245,7 +245,7 @@ function ptNew() {
   stage("mlt", `<div class="heroart wob">${ico("cup")}</div><div class="bigt">Welcome back!</div><p class="say">${at ? dayOf(at) : "Last time"}: ${esc(joinN(w.map((p) => p.n)))} finished on top with ${w[0].s} points.</p><div class="plist">${ranked().map((p) => chipP(p, `<em>${p.s}</em>`)).join("")}</div>
   <button class="btn primary big wbtn" data-p="fresh">Start a new night</button><p class="say">Everyone goes back to zero. The champion is remembered.</p><button class="btn ghost" data-p="same">Keep these scores and carry on</button>`, {
     fresh() { const q = queued; closeNight(); queued = q; ptSetup(); }, same() { const q = queued; PT.at = Date.now(); ptSave(); ptSaved() ? ptResume() : q ? ptIntro(q) : ptHome(); }, quit: BASE.out,
-  }, { color: "#54309B", title: "Pamoja", bare: true });
+  }, { color: "#54309B", title: "Nani Next", bare: true });
 }
 function ptCrown() {
   const top = ranked().slice(0, 3), w = champs(); let shown = 0; if (!top.length) return ptHome();
@@ -259,11 +259,11 @@ function ptCrown() {
   show();
 }
 function ptBye() {
-  const w = champs(), s = w[0].s, g = PT.g || 0, line = `${joinN(w.map((p) => p.n))} won our Pamoja night with ${s} points!`; closeNight();
+  const w = champs(), s = w[0].s, g = PT.g || 0, line = `${joinN(w.map((p) => p.n))} won our Nani Next night with ${s} points!`; closeNight();
   const n = w.length === 1 ? winsOf(w[0].n) : 0;
   stage("mlt", `<div class="trophy">${pface(w[0], "xl")}</div><div class="bigt">Good night, champion${w.length > 1 ? "s" : ""}!</div><p class="say">${esc(joinN(w.map((p) => p.n)))}, ${s} points${g ? ` after ${g} ${g > 1 ? "games" : "game"}` : ""}.${n > 1 ? ` That is ${n} nights won.` : ""}</p><p class="say">Saved. Next time everyone starts from zero.</p>
   ${navigator.share ? '<button class="btn wa big wbtn" style="flex:none" data-p="share">Tell the family group</button>' : ""}<button class="btn primary big wbtn" data-p="out">Done</button><button class="btn ghost" data-p="more">Start another night now</button>`, {
-    share: () => navigator.share({ title: "Pamoja", text: line, url: location.origin }).catch(() => {}), more: ptHome, quit: BASE.out }, { color: "#1C1550", title: "Good night", bare: true });
+    share: () => navigator.share({ title: "Nani Next", text: line, url: location.origin }).catch(() => {}), more: ptHome, quit: BASE.out }, { color: "#1C1550", title: "Good night", bare: true });
   Snd.ding(); Pop.party();
 }
 const ptRender = () => (ptNow ? ptNow() : ptHome());

@@ -1,10 +1,10 @@
-# Pamoja
+# Nani Next
 
 Loud, silly party games for the whole family: Christmas, New Year, birthdays, or no reason at all. There are three ways to play.
 
 - **One device**: a phone, tablet or laptop that gets passed around or sits in the middle. Nobody else needs a phone, and it needs no server or signal once the page has loaded over HTTPS.
 - **Everyone's phone**: 2 to 12 phones join a room. The room screen shows a QR code to scan, an Invite button that opens the phone's share menu, and a 4 letter code to type.
-- **Phones and a big screen**: open Pamoja on a tablet, laptop or TV and choose "Phones and a big screen". It shows a QR code, phones scan it, and then the board, scores and action are on the big screen while secrets and controls stay on the phones. A screen can also join a room that is already open.
+- **Phones and a big screen**: open Nani Next on a tablet, laptop or TV and choose "Phones and a big screen". It shows a QR code, phones scan it, and then the board, scores and action are on the big screen while secrets and controls stay on the phones. A screen can also join a room that is already open.
 
 Cloudflare Worker, one Durable Object per room, plain HTML client, no build step.
 
@@ -57,7 +57,7 @@ To use your own domain, add this to `wrangler.jsonc` and deploy again:
 | Point! | 3+ | Who is most likely to...? Three, two, one, point. |
 | Secret Santa / Gift Swap | 3+ | Not at birthdays. A private name draw. The names are forgotten afterwards. |
 
-Points carry across games. Anyone who steps out for a while taps their name: games skip them, and their points wait until they tap it again. "Finish the night" runs the podium, writes the champion down and puts everyone back to zero. If nobody finishes it, Pamoja asks about starting a new night after five hours without a game, and a phone room does it by itself after six. Players and scores stay in that browser. A game that gets interrupted is saved there too, for 12 hours, and Pamoja offers to carry on with it. In phone rooms, anyone who drops out gets the same seat and score back when they rejoin with the same name. The cheer meter only measures loudness: nothing is recorded or sent.
+Points carry across games. Anyone who steps out for a while taps their name: games skip them, and their points wait until they tap it again. "Finish the night" runs the podium, writes the champion down and puts everyone back to zero. If nobody finishes it, Nani Next asks about starting a new night after five hours without a game, and a phone room does it by itself after six. Players and scores stay in that browser. A game that gets interrupted is saved there too, for 12 hours, and Nani Next offers to carry on with it. In phone rooms, anyone who drops out gets the same seat and score back when they rejoin with the same name. The cheer meter only measures loudness: nothing is recorded or sent.
 
 ## Phone games
 

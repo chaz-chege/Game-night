@@ -1,4 +1,4 @@
-// Pamoja: the silent card game. Deal, play lowest card, burn skipped cards.
+// Silent Cards: the silent card game. Deal, play lowest card, burn skipped cards.
 export class Mind {
   deal(level, fresh) {
     const s = this.s, ids = this.ids(), n = ids.length;

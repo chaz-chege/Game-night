@@ -65,7 +65,7 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", () => live && reconnect());
 
-const bar = () => `<header><span class="brand">Pamoja</span>${!ws || ws.readyState !== 1 ? '<span class="net">Reconnecting…</span>' : ""}${tv && S?.phase !== "lobby" ? `<span class="tvcode">Room ${esc(code)}</span>` : ""}<button id="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><button id="hlp">Rules</button>${tv && S && S.phase !== "lobby" ? '<button id="stopg">All games</button>' : ""}<button id="lv">Leave</button></header>`;
+const bar = () => `<header><span class="brand">Nani Next</span>${!ws || ws.readyState !== 1 ? '<span class="net">Reconnecting…</span>' : ""}${tv && S?.phase !== "lobby" ? `<span class="tvcode">Room ${esc(code)}</span>` : ""}<button id="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><button id="hlp">Rules</button>${tv && S && S.phase !== "lobby" ? '<button id="stopg">All games</button>' : ""}<button id="lv">Leave</button></header>`;
 const pl = (p) => `<div class="pl ${p.on ? "" : "off"}"><i style="background:${COLORS[p.c]}">${initial(p.name)}</i><b>${esc(p.name)}</b>${p.id === S.host ? "<em>host</em>" : ""}</div>`;
 
 // Sounds, twists and confetti for the phone games, all driven by what just changed.
@@ -95,7 +95,7 @@ const themeChips = () => `<div class="themes" role="group" aria-label="What are 
 const roomTile = (k) => `<button class="tile" style="--gc:${GC[k]}" data-want="${k}">${ico(k)}<span><b>${GAMES[k][0]}</b><small>${GAMES[k][2]}+ phones${BIG[k] === 2 ? " and a big screen" : BIG[k] ? ", great with a big screen" : ""}</small></span></button>`;
 function home() {
   const own = Object.keys(PG).filter(special), big = seasonGames().filter((k) => BIG[k]), rest = seasonGames().filter((k) => !BIG[k]), shelf = (t, sub, html) => `<h2 class="sec">${t}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}<div class="shelf">${html}</div>`;
-  app.innerHTML = `<main><div class="hero">${lights()}${scene()}<button class="quietb" id="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><h1 class="logo" aria-label="Pamoja">${[..."Pamoja"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</h1><p class="hi">${THEMES[theme].hi}</p>${theme === "xmas" && !ls.get("snowed") ? '<p class="snowtip">Tap to throw a snowball. Swipe to blow the snow.</p>' : ""}</div>
+  app.innerHTML = `<main><div class="hero">${lights()}${scene()}<button class="quietb" id="snd" aria-label="Sound on or off">${Snd.quiet ? "🔇" : "🔊"}</button><h1 class="logo" aria-label="Nani Next">${[..."Nani\u00a0Next"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</h1><p class="hi">${THEMES[theme].hi}</p>${theme === "xmas" && !ls.get("snowed") ? '<p class="snowtip">Tap to throw a snowball. Swipe to blow the snow.</p>' : ""}</div>
   <div class="pad"><div class="doors">
     <button class="door" id="one" style="--c:#D62F45;--c2:#8E1829">${ico("oneup")}<span><b>One device</b>Pass it round or put it in the middle.</span></button>
     <button class="door" id="many" style="--c:#4A3AB8;--c2:#2B2078">${ico("phones")}<span><b>Everyone's phone</b>Join with a code. Secrets, votes and races.</span></button>
@@ -129,11 +129,11 @@ const gamePicker = (can) => { const ks = seasonGames(), order = S.screen ? [...k
 function lobby() {
   const host = S.host === pid, link = location.origin + "/#" + code, g = GAMES[S.game], r = RULES[S.game], few = S.players.length < g[2], dark = BIG[S.game] === 2 && !S.screen;
   app.innerHTML = `${bar()}<main>${S.screen ? '<p class="hint"><b>You are connected to the big screen.</b> Look up!</p>' : `<section class="inv">${qrSvg(link)}<p class="lbl">Friends scan this to join, or type the code</p><div class="code">${[...code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>
-  <div class="row">${navigator.share ? '<button class="btn wa" id="iv">Invite friends</button>' : `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Join my Pamoja game: " + link)}">Invite on WhatsApp</a>`}<button class="btn" id="cp">Copy link</button></div>${isLocal() ? '<p class="warnb">This address only works on this computer, so other phones cannot join from it.</p>' : ""}</section>`}
+  <div class="row">${navigator.share ? '<button class="btn wa" id="iv">Invite friends</button>' : `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Join my Nani Next game: " + link)}">Invite on WhatsApp</a>`}<button class="btn" id="cp">Copy link</button></div>${isLocal() ? '<p class="warnb">This address only works on this computer, so other phones cannot join from it.</p>' : ""}</section>`}
   <div class="plist">${S.players.map(pl).join("")}</div>
   ${host ? `<button class="btn primary big" id="st" ${few || dark ? "disabled" : ""}>${dark ? "Open a big screen first" : few ? esc(g[0]) + " needs " + g[2] + " players" : "Play " + esc(g[0])}</button>` : `<p class="wait">The host is picking a game</p>`}
   ${host ? themeChips() : ""}${gamePicker(host)}
-  ${S.screen ? "" : `<div class="howto"><h3>${ico("screen")} Got a tablet or a TV?</h3><p>Open Pamoja on it, choose <b>Phones and a big screen</b>, then <b>Join a room that is already open</b> and type ${esc(code)}.</p></div>`}
+  ${S.screen ? "" : `<div class="howto"><h3>${ico("screen")} Got a tablet or a TV?</h3><p>Open Nani Next on it, choose <b>Phones and a big screen</b>, then <b>Join a room that is already open</b> and type ${esc(code)}.</p></div>`}
   ${S.game === "wwi" ? modeChips() : ""}
   <div class="howto"><h3>${ico(S.game)} ${esc(g[0])}</h3><ol>${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div></main>`;
 }
@@ -216,7 +216,7 @@ const H = {
   lv() { send({ t: "leave" }); leave(); },
   st() { send({ t: "start" }); },
   // Opens the phone's own share menu. Closing it without sharing is not an error.
-  iv() { const url = location.origin + "/#" + code; navigator.share({ title: "Pamoja", text: "Join my Pamoja game", url }).catch((e) => { if (e.name !== "AbortError") H.cp(); }); },
+  iv() { const url = location.origin + "/#" + code; navigator.share({ title: "Nani Next", text: "Join my Nani Next game", url }).catch((e) => { if (e.name !== "AbortError") H.cp(); }); },
   cp() { if (!navigator.clipboard) return toast("Room code: " + code); navigator.clipboard.writeText(location.origin + "/#" + code).then(() => toast("Link copied"), () => toast("Room code: " + code)); },
   pl() { if (lock) return; lock = true; buzz(15); send({ t: "play" }); },
   nx() { send({ t: "next" }); },

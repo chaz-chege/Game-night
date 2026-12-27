@@ -63,7 +63,7 @@ main{flex:1;display:flex;flex-direction:column;gap:16px;padding-bottom:12px}
 .bulb{position:absolute;width:44px;height:52px;margin-left:-22px;border:0;background:none;padding:0;display:grid;place-items:start center}
 .bulb::before{content:"";width:17px;height:23px;margin-top:4px;border-radius:50% 50% 50% 50%/38% 38% 62% 62%;background:var(--c);box-shadow:0 0 14px 2px var(--c);animation:twink 2.4s var(--w) infinite alternate}
 .bulb.hit::before{animation:bulb .5s;box-shadow:0 0 30px 12px var(--c)}
-.logo{position:relative;z-index:3;font:400 clamp(72px,19vw,148px)/.9 var(--d);color:#fff;margin-top:6px;letter-spacing:-.01em;text-shadow:0 3px 0 #FFD9A0,0 6px 0 #FF8A3D,0 10px 0 #C22B3A,0 16px 26px rgba(20,10,60,.4)}
+.logo{position:relative;z-index:3;font:400 clamp(52px,17vw,148px)/.9 var(--d);color:#fff;margin-top:6px;letter-spacing:-.01em;text-shadow:0 3px 0 #FFD9A0,0 6px 0 #FF8A3D,0 10px 0 #C22B3A,0 16px 26px rgba(20,10,60,.4)}
 .logo span{display:inline-block;animation:hop .7s calc(var(--i)*.07s) cubic-bezier(.3,1.7,.5,1) both}
 .hi{position:relative;z-index:3;font:400 clamp(18px,4.6vw,26px) var(--d);margin-top:20px;text-shadow:0 2px 0 rgba(20,10,60,.55)}
 body[data-t="bday"] .hi,body[data-t="any"] .hi{text-shadow:none;color:var(--ink)}
@@ -333,3 +333,5 @@ button.pl{border:0;cursor:pointer}.pl.off{opacity:.62;outline:3px dashed current
 /* the snow you can play with */
 body[data-t="xmas"] .hero{touch-action:pan-y;cursor:pointer}
 .snowtip{position:relative;z-index:3;margin-top:8px;font:800 16px var(--b);background:rgba(20,10,60,.55);border-radius:99px;padding:5px 14px;pointer-events:none}
+.snowtip{max-width:88%;text-wrap:balance}
+@media(max-width:700px){.quietb{top:auto;bottom:46px}}

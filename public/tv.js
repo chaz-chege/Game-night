@@ -46,7 +46,7 @@ const tvUrl = () => location.origin + "/#" + code;
 const isLocal = () => /^(localhost|127\.|\[::1\])/.test(location.hostname);
 function tvLobby() {
   const g = GAMES[S.game], few = S.players.length < g[2];
-  app.innerHTML = `${bar()}<main class="tvl"><section class="joinp"><p class="bigt">Grab your phones</p>${qrSvg(tvUrl())}<p class="say">Scan it, or go to <b>${esc(location.host)}</b> and type</p><div class="code">${[...code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>${isLocal() ? '<p class="warnb">This address only works on this computer. To let phones join, open Pamoja here with this computer\'s network address, or put it online.</p>' : ""}</section>
+  app.innerHTML = `${bar()}<main class="tvl"><section class="joinp"><p class="bigt">Grab your phones</p>${qrSvg(tvUrl())}<p class="say">Scan it, or go to <b>${esc(location.host)}</b> and type</p><div class="code">${[...code].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("")}</div>${isLocal() ? '<p class="warnb">This address only works on this computer. To let phones join, open Nani Next here with this computer\'s network address, or put it online.</p>' : ""}</section>
   <section class="pickp"><div class="plist">${S.players.length ? S.players.map(pl).join("") : '<p class="say">Nobody here yet. The first phone in gets to help choose.</p>'}</div>
   <button class="btn primary big" id="st" ${few ? "disabled" : ""}>${few ? `${esc(g[0])} needs ${g[2]} players` : "Play " + esc(g[0])}</button>${S.game === "wwi" ? modeChips() : ""}
   <p class="hint">${esc(RULES[S.game].tag)}</p>${themeChips()}${gamePicker(true)}</section></main>`;
