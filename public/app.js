@@ -12,13 +12,22 @@ const splash = (t) => { const d = document.createElement("div"); d.className = "
 const col = (id) => COLORS[S.players.find((p) => p.id === id)?.c ?? 0];
 const who = (id) => esc(S.players.find((p) => p.id === id)?.name || "Someone");
 
+// What phone rooms have already asked. The room tells every phone between games, and the next room is told when this phone joins.
+const asked = () => { try { return JSON.parse(ls.get("asked")) || {}; } catch { return {}; } };
+function remember(seen) {
+  const mine = asked();
+  for (const [k, v] of Object.entries(seen || {})) { const now = new Set(v); mine[k] = [...(Object.hasOwn(mine, k) ? mine[k] : []).filter((x) => !now.has(x)), ...v].slice(-600); } // newest last
+  ls.set("asked", JSON.stringify(mine));
+}
+
 function connect() {
   clearTimeout(timer);
   if (ws && ws.readyState < 2) return;
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?room=" + code);
   ws.onopen = () => {
     tries = 0; lastMsg = Date.now();
-    send(tv ? { t: "screen", create, theme } : { t: "join", pid, name, create, theme });
+    const seen = S ? undefined : asked();
+    send(tv ? { t: "screen", create, theme, seen } : { t: "join", pid, name, create, theme, seen });
     clearInterval(hb);
     hb = setInterval(() => ws.readyState === 1 && ws.send("ping"), 15000);
     render();
@@ -36,6 +45,7 @@ function connect() {
       render();
     } else if (m.t === "wait") { inLine = m; S = null; P = {}; create = false; if (m.theme !== theme) setTheme(m.theme); render(); }
     else if (m.t === "seat") { pid = m.pid; ls.set("pid", pid); } // the room knew this name, so this phone takes its old place back
+    else if (m.t === "seen") remember(m.seen);
     else if (m.t === "joy") brJoy(m);
     else if (m.t === "react") {
       floatUp(m.e, S?.players.find((p) => p.id === m.from)?.name || ""); Snd.pop();

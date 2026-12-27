@@ -1,5 +1,5 @@
 // Rule tests for the room logic. Runs in plain Node, no Cloudflare needed.
-import { fresh } from "../src/games/util.js";
+import { fresh, recall } from "../src/games/util.js";
 import { register } from "node:module";
 import assert from "node:assert/strict";
 import "../public/games/bots.js";
@@ -445,6 +445,25 @@ Object.assign(tests, {
   "questions do not come back until the list has run out"() {
     const s = {}, list = Array.from({ length: 20 }, (_, i) => "q" + i), got = []; for (let i = 0; i < 5; i++) got.push(...fresh(s, "k", list, 4));
     assert.equal(new Set(got).size, 20); const more = fresh(s, "k", list, 8); assert.equal(new Set(more).size, 8); assert.ok(!more.some((x) => got.slice(-5).includes(x))); assert.equal(fresh({}, "k", ["a", "b"], 5).length, 2);
+  },
+  async "a new room does not ask what the last one asked, whoever opens it"() {
+    const a = await room(3, "quiz"), first = new Set(), memo = () => a.P[2].ws.sent.filter((m) => m.t === "seen");
+    for (let g = 0; g < 4; g++) {
+      if (g) { await a.say(a.P[0], { t: "again" }); await a.say(a.P[0], { t: "start" }); }
+      a.r.s.quiz.qs.forEach((q) => first.add(q.q)); assert.equal(memo().length, g); // nothing is given away while a game is on
+      for (let i = 0; i < 60 && a.r.s.phase !== "over"; i++) await a.r.alarm();
+      assert.equal(a.r.s.phase, "over"); assert.equal(memo().length, g + 1);
+    }
+    assert.equal(first.size, 32);
+    const b = await room(1, "quiz"); assert.equal(b.r.s.phase, "lobby");
+    const ws = { sent: [], att: null, send(x) { this.sent.push(JSON.parse(x)); }, serializeAttachment(v) { this.att = v; }, deserializeAttachment() { return this.att; }, close() {} }; b.r.ctx.acceptWebSocket(ws);
+    await b.r.webSocketMessage(ws, JSON.stringify({ t: "join", pid: "z", name: "Zed", seen: memo().at(-1).seen })); await b.say(b.P[0], { t: "start" });
+    assert.equal(b.r.s.phase, "play"); assert.ok(!b.r.s.quiz.qs.some((q) => first.has(q.q)));
+  },
+  "a room ignores a broken memory from a phone"() {
+    for (const x of [null, 5, "a", [], { quiz: 7 }, { __x__: ["a"] }, JSON.parse('{"__proto__":["a"],"constructor":["<b>",3,"ok1"]}')]) { const s = {}; recall(s, x); assert.ok(fresh(s, "quiz", ["a", "b", "c"], 2).length === 2); }
+    const s = {}; recall(s, Object.fromEntries(Array.from({ length: 200 }, (_, i) => ["k" + i, Array.from({ length: 900 }, (_, j) => "m" + j)]))); assert.ok(Object.values(s.seen).flat().length <= 4000);
+    const t = {}; fresh(t, "k", ["a", "b"], 1); recall(t, { k: ["zz"] }); assert.ok(!t.seen.k.includes("zz")); // too late, questions have started
   },
   "the computer plays by the rules at every level"() {
     const { four, draughts, pairs, sling, deal } = globalThis.Bots;

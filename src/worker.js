@@ -19,6 +19,7 @@ import { Doodle } from "./games/doodle.js";
 import { Brawl } from "./games/brawl.js";
 import { Board } from "./games/board.js";
 import { ActItOut } from "./games/act.js";
+import { recall } from "./games/util.js";
 
 const MAX = 12;
 const MIN = { mind: 2, mlt: 3, mafia: 5, imp: 3, pick: 3, wwi: 3, spec: 3, santa: 3, mem: 2, bomb: 3, clock: 2, act: 3, rush: 2, quiz: 2, fib: 3, clash: 3, doodle: 4, brawl: 2, snakes: 2, tycoon: 2, tally: 2 };
@@ -121,6 +122,9 @@ export class Room extends DurableObject {
       if (s.phase !== "over") s.awarded = false;
       else if (!s.awarded) { s.awarded = true; this.award(); }
       if (s.game === "mind") this.armSweep();
+      // Between games every phone learns what has been asked, ready for the next room. Never during one: it would give secret words away.
+      const tell = s.tell && ["lobby", "over"].includes(s.phase) ? JSON.stringify({ t: "seen", seen: s.seen }) : null;
+      if (tell) { s.tell = false; for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (a?.screen || s.players[a?.pid]) try { w.send(tell); } catch {} } }
       await this.ctx.storage.put("s", s);
       // Re-assert the sweep alarm on every commit, because a reveal alarm may have replaced it.
       if (s.game === "mind" && s.phase === "play" && s.sweepAt) await this.ctx.storage.setAlarm(Math.max(s.sweepAt, Date.now() + 250));
@@ -136,7 +140,7 @@ export class Room extends DurableObject {
   async joinScreen(ws, m) {
     if (!this.s) { if (!m.create) return this.err(ws, "none", "No room with that code"); this.s = this.newRoom(m, null); }
     else if (m.create && (this.ids().length || this.screens().length)) return this.err(ws, "taken", "Code already in use");
-    this.newDay(); ws.serializeAttachment({ screen: true });
+    this.newDay(); recall(this.s, m.seen); ws.serializeAttachment({ screen: true });
     if (this.s.game === "brawl" && this.s.phase === "play") this.alarmIn = 95000; // a reopened screen starts the round again, so give it a full round
     await this.flush();
   }
@@ -165,7 +169,7 @@ export class Room extends DurableObject {
       this.sit(ws, pid, name);
     }
     Object.assign(ps[pid], { on: true, out: false, left: false });
-    ws.serializeAttachment({ pid });
+    ws.serializeAttachment({ pid }); recall(s, m.seen);
     if (s.held) { s.held = false; this.alarmIn = 4000; if (s.game === "mind" && s.phase === "play") { s.sweepAt = Date.now() + 20000; this.alarmIn = 0; } } // somebody is back, so the game carries on
     else if (s.phase === "play" && globalThis.Boards?.[s.game] && Boards[s.game].turn(s[s.game]) === pid) this.boardClock(s.game); // back in time for their own turn
     await this.flush();
