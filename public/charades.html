@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#B51E57">
+<title>Charades online: free word generator and games | Nani Next</title>
+<meta name="description" content="Free charades in your browser. Get a word to act out with one tap, play on one phone or everyone's phones, and use our word lists and hand signs. No app, no sign-up.">
+<link rel="canonical" href="https://naninext.neatkitapp.com/charades">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nani Next">
+<meta property="og:url" content="https://naninext.neatkitapp.com/charades">
+<meta property="og:title" content="Charades: no talking, no noises, no dignity.">
+<meta property="og:description" content="Free charades words and games on your phone. No app, no sign-up.">
+<meta property="og:image" content="https://naninext.neatkitapp.com/og-charades.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Charades: no talking, no noises, no dignity.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="/page.css">
+<style>:root{--gc:#B51E57}</style>
+</head>
+<body>
+<div class="top">
+  <header><a href="/">Nani Next</a><a href="/">All games</a></header>
+  <div class="hero">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M5 9q14 5 28 0v18q-2 16-14 18Q7 43 5 27z" fill="#4DB8FF"/><path d="M12 22q3-3 6 0M22 22q3-3 6 0M13 35q6-6 12 0" stroke="#221B45" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M29 22q15 5 30 0v18q-2 17-15 19-13-2-15-19z" fill="#FFC83D"/><path d="M36 35q3-3 6 0M47 35q3-3 6 0" stroke="#221B45" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 43q8 11 16 0z" fill="#7A1F3D"/></svg>
+    <div><h1>Charades</h1><p class="tag">No talking. No noises. No dignity.</p></div>
+    <div class="go">
+      <a class="btn main" href="/?play=guess">Play on one phone</a>
+      <a class="btn" href="/?room=act">Play on everyone's phones</a>
+      <p class="small">Free, no app, no <span style="white-space:nowrap">sign-up</span>. For 4 or more on one phone, or 3 or more on everyone's phones.</p>
+    </div>
+  </div>
+</div>
+<main>
+  <h2>Need a word to act out?</h2>
+  <div class="round pickw"><output id="word" aria-live="polite">Don't let them see the screen</output><button class="btn" id="deal">Give me a word</button></div>
+
+  <h2>How to play charades</h2>
+  <ol>
+    <li>Split into two teams.</li>
+    <li>One person gets a secret word and acts it out for their own team. No talking, no noises and no mouthing the word.</li>
+    <li>Their team shouts guesses. Give each turn 60 seconds, and get through as many words as you can.</li>
+    <li>Score one point for each word they get. Then it's the other team's turn.</li>
+    <li>Stop when everybody has acted. The team with the most points wins.</li>
+  </ol>
+
+  <h2>Three ways to play it here</h2>
+  <ul class="tips">
+    <li><b><a href="/?room=act">Act It Out</a></b> is classic charades on everyone's phones, for 3 or more. The word appears on the actor's phone, everyone else shouts, and the actor taps who got it. You both score.</li>
+    <li><b><a href="/?play=guess">Forehead Frenzy</a></b> turns it round, on one phone, for 4 or more. You hold the phone on your forehead while your team acts and shouts clues. Tilt it down when you get it, or up to skip.</li>
+    <li><b><a href="/?play=rumble">Triple Trouble</a></b> plays the same words three times, on one phone, for 4 or more. First you describe them, then you get one word only, and then you act them out in silence.</li>
+  </ul>
+
+  <h2>Charades words</h2>
+  <h3>Easy, good for children</h3>
+  <ul class="words"><li>Brushing teeth</li><li>Sleeping</li><li>A lion</li><li>A chicken</li><li>Swimming</li><li>Riding a bicycle</li><li>A crying baby</li><li>Eating ice cream</li><li>A monkey</li><li>Blowing out candles</li><li>Jumping rope</li><li>A frog</li></ul>
+  <h3>Actions</h3>
+  <ul class="words"><li>Taking a selfie</li><li>Looking for network</li><li>Haggling at the market</li><li>Chasing a goat</li><li>Waiting for a bus in the rain</li><li>Eating a very hot samosa</li><li>Cooking ugali</li><li>Dancing at a wedding</li><li>Parking a car badly</li><li>Trying not to sneeze</li><li>Losing your keys</li><li>Walking a big dog</li></ul>
+  <h3>People and jobs</h3>
+  <ul class="words"><li>Barber</li><li>Goalkeeper</li><li>Dentist</li><li>Traffic police officer</li><li>Boda boda rider</li><li>DJ</li><li>Teacher marking books</li><li>Photographer</li><li>Magician</li><li>Waiter with too many plates</li><li>Pilot</li><li>Choir conductor</li></ul>
+  <h3>Christmas and parties</h3>
+  <ul class="words"><li>Wrapping a present</li><li>Santa in a chimney</li><li>Decorating the tree</li><li>Opening a present you don't like</li><li>Building a snowman</li><li>Carving the meat</li><li>Midnight on New Year's Eve</li><li>Musical chairs</li><li>Bursting a balloon</li><li>Singing carols</li></ul>
+  <h3>Hard</h3>
+  <ul class="words"><li>Jealousy</li><li>Déjà vu</li><li>Gravity</li><li>A bad Wi-Fi signal</li><li>Monday morning</li><li>Electricity</li><li>Time travel</li><li>An awkward silence</li><li>Inflation</li><li>Forgetting someone's name</li></ul>
+
+  <h2>Charades hand signs</h2>
+  <p>These are the usual ones. Agree on them before you start, because families disagree.</p>
+  <ul class="tips">
+    <li><b>Film:</b> crank an old film camera beside your head.</li>
+    <li><b>Book:</b> open your hands like a book.</li>
+    <li><b>Song:</b> pretend to sing, with a hand moving away from your mouth.</li>
+    <li><b>TV show:</b> draw a box in the air.</li>
+    <li><b>How many words:</b> hold up that many fingers. Hold them up again to show which word you're acting.</li>
+    <li><b>How many syllables:</b> lay that many fingers on your forearm.</li>
+    <li><b>Sounds like:</b> tug your ear.</li>
+    <li><b>Correct:</b> touch your nose and point at whoever said it.</li>
+  </ul>
+
+  <h2>Questions people ask</h2>
+  <h3>How many people do you need?</h3>
+  <p>Four or more for teams. With three, play Act It Out, where everyone guesses and scores for themselves.</p>
+  <h3>Can you make sounds in charades?</h3>
+  <p>No. No words, no noises and no mouthing. Pointing at things in the room is up to you, so settle it before the first round.</p>
+  <h3>How long is a turn?</h3>
+  <p>60 seconds is about right. In Triple Trouble it's 45, because by then you know the words.</p>
+  <h3>Can we play over a video call?</h3>
+  <p>Yes. Start a room for Act It Out and send everyone the link. The actor's phone shows the word, and everybody guesses on the call.</p>
+</main>
+<footer>
+  <a class="btn" href="/?play=guess">Play now</a>
+  <p>Finished acting? Try <a href="/imposter">Imposter</a>, <a href="/mafia">Mafia</a> or <a href="/?play=draw">Scribble</a>, or see <a href="/">all the games</a>.</p>
+  <p><a href="/privacy">Privacy</a></p>
+</footer>
+<script>const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };</script>
+<script src="/ga.js"></script>
+<script src="/count.js"></script>
+<script>countVisit("charades");
+  // Deals every word on this page once before any comes back.
+  let bag = [];
+  document.getElementById("deal").onclick = () => {
+    const out = document.getElementById("word");
+    if (!bag.length) { bag = [...document.querySelectorAll(".words li")].map((l) => l.textContent); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
+    out.textContent = bag.pop();
+  };
+</script>
+</body>
+</html>

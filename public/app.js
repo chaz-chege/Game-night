@@ -117,7 +117,7 @@ function home() {
   ${shelf("Phones and a big screen", "The board, the scores and the action go on the tablet or TV.", big.map(roomTile).join(""))}
   ${shelf("Everyone on their own phone", "These work on phones alone. A big screen can join in too.", rest.map(roomTile).join(""))}
   <div class="howto"><h3>What is Nani Next?</h3><p>Nani Next is a set of free party games for family and friends. "Nani" is Swahili for "who", so the name asks the only question that matters: who's next? Play Imposter, Mafia, Pass the Bomb, charades, quizzes and board games on one phone, on everyone's phones or on a TV.</p></div>
-  <p class="foot">Free, with no app and no sign-up. We count visits and games played, never names.<br><a href="/imposter">How to play the Imposter game</a> · <a href="/privacy">Privacy</a></p></div></main>`;
+  <p class="foot">Free, with no app and no sign-up. We count visits and games played, never names.<br>How to play: <a href="/imposter">Imposter</a> · <a href="/mafia">Mafia</a> · <a href="/charades">Charades</a><br> <a href="/privacy">Privacy</a></p></div></main>`;
 }
 function phones() {
   const h = location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);

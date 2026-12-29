@@ -2,7 +2,7 @@
 import { fresh, recall } from "../src/games/util.js";
 import { register } from "node:module";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import "../public/games/bots.js";
 register("./loader.mjs", import.meta.url);
 globalThis.WebSocketRequestResponsePair = class {};
@@ -534,9 +534,16 @@ Object.assign(tests, {
     for (const [h, off] of [["localhost", null], ["pamoja.chazcxtine.workers.dev", null], ["naninext.neatkitapp.com", "1"]]) { const r = run(h, off); assert.equal(r.tags.length + r.sent.length, 0, h); }
   },
   "the game pages link to games that exist"() {
-    const page = readFileSync("public/imposter.html", "utf8"), party = readdirSync("public/party").map((f) => readFileSync("public/party/" + f, "utf8")).join("\n");
-    const links = [...page.matchAll(/\?play=(\w+)/g)].map((m) => m[1]); assert.ok(links.length > 3);
-    for (const k of links) assert.ok(party.includes(`PG.${k} = `), k);
+    const party = readdirSync("public/party").map((f) => readFileSync("public/party/" + f, "utf8")).join("\n");
+    const app = readFileSync("public/app.js", "utf8"), map = readFileSync("public/sitemap.xml", "utf8");
+    for (const g of ["imposter", "mafia", "charades"]) {
+      const page = readFileSync(`public/${g}.html`, "utf8"), keys = (q) => [...page.matchAll(new RegExp(`\\?${q}=(\\w+)`, "g"))].map((m) => m[1]);
+      assert.ok(keys("play").length > 1 && keys("room").length > 0, g);
+      for (const k of keys("play")) assert.ok(party.includes(`PG.${k} = `), k);
+      for (const k of keys("room")) assert.ok(new RegExp(`const GAMES = .*\\b${k}: \\[`).test(app), k);
+      for (const [, to] of page.matchAll(/href="\/([a-z]+)"/g)) assert.ok(existsSync(`public/${to}.html`), to);
+      assert.ok(COUNTED.page.includes(g) && page.includes(`countVisit("${g}")`) && map.includes(`/${g}<`) && existsSync(`public/og-${g}.jpg`), g + " is not set up everywhere");
+    }
   },
 });
 let bad = 0;

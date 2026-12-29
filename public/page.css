@@ -1,0 +1,45 @@
+/* Shared by the pages that explain one game: imposter.html, mafia.html and charades.html. Each page sets its own --gc. */
+:root{--ink:#221B45;--soft:#5E5784;--acc:#FFC83D;--accd:#D08F00;--d:"Lilita One","Arial Black",sans-serif;--b:Nunito,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#F5F3FF;color:var(--ink);font:700 18px/1.55 var(--b)}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
+.top{background:var(--gc);color:#fff;padding:0 20px 44px;border-radius:0 0 40px 40px}
+.top header{display:flex;justify-content:space-between;align-items:center;max-width:960px;margin:auto;padding:14px 0}
+.top header a{text-decoration:none;font:400 22px var(--d);padding:8px 0}
+.top header a+a{font:800 16px var(--b);text-decoration:underline;text-underline-offset:4px}
+.hero{max-width:960px;margin:auto;display:grid;gap:22px;justify-items:center;text-align:center;padding-top:12px}
+.hero svg{width:150px;height:150px}
+h1{font:400 clamp(56px,16vw,104px)/.95 var(--d);margin:0}
+.tag{font-size:clamp(20px,5.4vw,26px);font-weight:800;margin:10px 0 0;line-height:1.3}
+.go{display:grid;gap:14px;width:min(100%,430px)}
+.btn{display:block;text-decoration:none;text-align:center;font:400 24px/1.15 var(--d);padding:18px;border-radius:22px;color:var(--ink);background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.btn.main{background:var(--acc);box-shadow:0 6px 0 var(--accd)}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--accd)}
+.tag,.small{text-wrap:balance}
+.small{font-size:16px;margin:0}
+main{max-width:720px;margin:auto;padding:36px 20px 20px}
+h2{font:400 32px/1.1 var(--d);margin:44px 0 14px}
+main>h2:first-child{margin-top:0}
+h3{font:800 20px/1.3 var(--b);margin:24px 0 4px}
+p{margin:0 0 14px}
+ol,ul.tips{padding-left:24px;margin:0 0 14px}
+li{margin-bottom:8px}
+.round{background:#fff;border-radius:24px;padding:20px;box-shadow:0 5px 0 rgba(34,27,69,.1)}
+.round dl{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
+.round dt{color:var(--soft)}
+.round dd{margin:0;font-weight:900}
+.bad{color:#B4232F}
+.words{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.words li{margin:0;background:#E7E1FA;border-radius:99px;padding:5px 14px;font-size:16px}
+footer{max-width:720px;margin:30px auto 0;padding:0 20px 40px}
+footer .btn{margin:0 0 20px;background:var(--acc);box-shadow:0 6px 0 var(--accd)}
+@media(min-width:760px){.hero{grid-template-columns:260px 1fr;text-align:left;align-items:center;justify-items:start;padding:24px 0 14px}.hero svg{width:240px;height:240px;grid-row:span 2}}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:18px;overflow:hidden;margin:0 0 14px;font-size:16px}
+th,td{padding:10px 6px;text-align:center}
+th{font-weight:900;color:var(--soft)}
+tr+tr td{border-top:2px solid #EFEBFC}
+.pickw{text-align:center}
+.pickw output{display:grid;place-items:center;min-height:104px;font:400 clamp(30px,8vw,44px)/1.1 var(--d);text-wrap:balance}
+.pickw .btn{width:100%;border:0;cursor:pointer;background:var(--acc);box-shadow:0 6px 0 var(--accd)}

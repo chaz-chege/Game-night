@@ -26,10 +26,10 @@ To use your own domain, add this to `wrangler.jsonc` and deploy again:
 
     "routes": [{ "pattern": "play.yourdomain.com", "custom_domain": true }]
 
-## Search page, link pictures and counts
+## Search pages, link pictures and counts
 
-- `/imposter` explains the Imposter game for people who search for it. Its buttons open `/?play=imp` (this device) and `/?room=imp` (a phone room). Any game key works after `play=`.
-- `public/og.jpg` and `public/og-imposter.jpg` are the pictures shown when a link is shared. They are drawn by `scripts/og/og.html`.
+- `/imposter`, `/mafia` and `/charades` explain those games for people who search for them, and share `public/page.css`. A new one also needs a line in `sitemap.xml`, `src/games/count.js` and the test. Their buttons, such as Imposter's, open `/?play=imp` (this device) and `/?room=imp` (a phone room). Any game key works after `play=`.
+- `public/og.jpg` and the `public/og-*.jpg` files are the pictures shown when a link is shared. They are drawn by `scripts/og/og.html`.
 - Visits and started games are added up per day in a D1 database, with no names, codes or ids. The labels are in `src/games/count.js`. Read them with `npm run stats`.
 - `public/ga.js` also tells Google Analytics (property Nani Next) about page views and started games, on naninext.neatkitapp.com only. `public/privacy.html` says what it collects, so change both together.
 - The database exists already. After adding a file to `migrations/`, run `npx wrangler d1 migrations apply naninext-counts --remote`.
