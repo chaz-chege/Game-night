@@ -4,7 +4,7 @@ const ONE = "bomb freeze rush snap snakes tycoon tally puck hum dip chimney midn
 const SOLOS = "four dama puck pairs brain rush snap panic snakes tycoon wires chimney midnight candles".split(" ");
 export const COUNTED = {
   visit: ["new", "back"], // back: this browser has been here on an earlier day
-  page: ["home", "imposter", "invite"],
+  page: ["home", "imposter", "mafia", "charades", "invite"],
   from: ["direct", "google", "search", "tiktok", "youtube", "instagram", "facebook", "whatsapp", "x", "neatkit", "other"],
   play: [...ONE.map((k) => "one:" + k), ...SOLOS.map((k) => "solo:" + k)],
   group: ["first", "again"], // again: this device has run a group game on an earlier day
